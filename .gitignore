@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# 데이터 산출물 (재생성 가능, 용량 큼) — 디렉터리 구조만 추적
+data/**/*
+!data/**/
+!data/**/.gitkeep
+# 검수 완료된 서비스 규칙은 사람 작업물이므로 추적
+!data/services/services.jsonl
+
+# 비밀
+.env
+
+# 실험 로그
+runs/
+optuna*.db
+.DS_Store

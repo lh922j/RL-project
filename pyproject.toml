@@ -1,0 +1,50 @@
+[project]
+name = "welfare-rl"
+version = "0.1.0"
+description = "복지서비스 안내 에이전트: 페르소나 시뮬레이터 + 파싱 라우팅 RL"
+readme = "README.md"
+authors = [
+    { name = "Leedonghoon", email = "lh922j@naver.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "datasets>=5.1.0",
+    "httpx>=0.28.1",
+    "numpy>=2.5.4",
+    "pandas>=3.1.0",
+    "pyarrow>=26.0.0",
+    "pydantic>=2.14.2",
+    "pyyaml>=6.0.3",
+    "tqdm>=4.70.1",
+]
+
+[project.scripts]
+welfare-rl = "welfare_rl:main"
+
+[build-system]
+requires = ["uv_build>=0.8.22,<0.9.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.3",
+]
+llm = [
+    "mlx-lm>=0.32.2",
+]
+rl = [
+    "gymnasium>=1.4.0",
+    "optuna>=5.0.0",
+    "torch>=2.15.0",
+]
+
+[tool.uv]
+default-groups = ["dev", "llm", "rl"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

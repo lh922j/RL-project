@@ -1,0 +1,125 @@
+# 페르소나 보강용 사전분포.
+# status: placeholder 인 항목은 임시값이다. KOSIS 원자료로 교체하기 전에는 결과 해석에 쓰지 않는다.
+
+seed: 20261031
+
+# 2026년 기준중위소득 (원/월, 가구원 수별). 제77차 중앙생활보장위원회 의결
+# 출처: 복지로 공지 https://www.bokjiro.go.kr/ssis-tbu/cms/pc/news/promotion/1308418_1118.html
+median_income_2026:
+  status: verified
+  values: {1: 2564238, 2: 4199292, 3: 5359036, 4: 6494738, 5: 7556719, 6: 8555952}
+
+# family_type → 가구 구성. 본인 외 인원:
+#   spouse 배우자, children 자녀(수는 샘플링), grandchildren 손자녀(수는 샘플링),
+#   others 그 밖의 고정 인원(부모·형제·친인척 최소 인원)
+#   single_parent: 한부모·조손 가구 여부
+family_types:
+  "배우자·자녀와 거주":        {spouse: 1, children: true}
+  "배우자와 거주":             {spouse: 1}
+  "혼자 거주":                 {}
+  "부모와 동거":               {others: 2}
+  "기타2세대":                 {others: 1}
+  "어머니와 동거":             {others: 1}
+  "자녀와 거주 (한부모)":      {children: true, single_parent: true}
+  "기타3세대":                 {others: 2}
+  "혼자 거주 (배우자 별거)":   {}
+  "자녀와 거주 (배우자 별거)": {children: true}
+  "배우자·자녀·어머니와 거주": {spouse: 1, children: true, others: 1}
+  "친인척과 거주":             {others: 1}
+  "비친족 동거":               {others: 1}
+  "아버지와 동거":             {others: 1}
+  "형제자매와 동거 (가구주)":  {others: 1}
+  "배우자·자녀·부모와 거주":   {spouse: 1, children: true, others: 2}
+  "배우자·편부모와 거주":      {spouse: 1, others: 1}
+  "기타1세대":                 {others: 1}
+  "가구주+기타친인척":         {others: 1}
+  "부모·조모와 동거":          {others: 3}
+  "자녀·어머니와 거주":        {children: true, others: 1}
+  "배우자·자녀·아버지와 거주": {spouse: 1, children: true, others: 1}
+  "손자녀와 거주":             {grandchildren: true, single_parent: true}
+  "배우자·손자녀와 거주":      {spouse: 1, grandchildren: true}
+  "배우자·부모와 거주":        {spouse: 1, others: 2}
+  "배우자·자녀·형제자매와 거주": {spouse: 1, children: true, others: 1}
+  "부모·형제자매와 동거":      {others: 3}
+  "4세대이상":                 {others: 3}
+  "배우자·친인척과 거주":      {spouse: 1, others: 1}
+  "조부 또는 조모와 동거":     {others: 1}
+  "부 또는 모와 거주":         {others: 1}
+  "자녀·아버지와 거주":        {children: true, others: 1}
+  "부모·조부모와 동거":        {others: 4}
+  "배우자·미혼 형제자매와 거주": {spouse: 1, others: 1}
+  "부모·친인척과 동거":        {others: 3}
+  "부모·조부와 동거":          {others: 3}
+  "조부모와 동거":             {others: 2}
+  "형제 부부 가구에 동거":     {others: 2}
+  "배우자·형제자매와 거주":    {spouse: 1, others: 1}
+
+# 동거 자녀(손자녀) 수 — 본인 나이 45세 기준으로 코호트 분리
+# 젊은 코호트일수록 외동 비중이 높다 (2025 출생아 중 첫째 62%, 셋째 이상 6%).
+n_children:
+  status: approx               # 출생순위 추세 반영 근사치. TODO: 인구주택총조사 가구원수별 자녀수
+  young_cutoff_age: 45
+  young: {1: 0.55, 2: 0.38, 3: 0.07}
+  old:   {1: 0.30, 2: 0.55, 3: 0.15}
+
+# 막내 자녀 나이 = 본인 나이 − 막내 출산 시 부모 나이
+# 막내 출산 시 모 나이 평균 = clip(base + slope·(출생연도 − 1965), lo, hi), 부는 father_offset 가산
+# 근거: 2025 출생통계 첫째아 출산 시 모 33.2세 · 부 35.4세, 1990년대 모 평균 출산연령 20대 후반
+parent_age_at_youngest_birth:
+  status: approx
+  base: 30.0
+  slope: 0.16
+  lo: 29.0
+  hi: 35.0
+  father_offset: 2.2
+  sd: 4
+  min: 18
+  max: 50
+grandparent_age_at_youngest_grandchild: {mean: 62, sd: 5, min: 45, max: 80, status: placeholder}
+
+# 점유형태 | 건물유형. 청년 독립가구(35세 미만 & 혼자/비친족)와 고령가구(65세 이상 & 1~2인)는
+# 자가 확률에 각각 young_owner_factor, elderly_owner_factor를 곱한 뒤 재정규화한다
+housing_tenure:
+  status: calibrated-approx    # 건물유형별 분포는 근사치, 청년·고령 자가율은 targets로 보정
+  values: ["자가", "전세", "월세", "기타"]
+  by_housing_type:
+    "아파트":               [0.65, 0.17, 0.15, 0.03]
+    "단독주택":             [0.60, 0.07, 0.25, 0.08]
+    "다세대주택":           [0.45, 0.20, 0.32, 0.03]
+    "연립주택":             [0.50, 0.18, 0.29, 0.03]
+    "주택 이외의 거처":     [0.15, 0.05, 0.65, 0.15]
+    "비주거용 건물 내 주택": [0.30, 0.10, 0.50, 0.10]
+  young_independent_types: ["혼자 거주", "비친족 동거"]
+  elderly_household_types: ["혼자 거주", "배우자와 거주"]
+  # 자가 확률 배율. calibrate.py가 아래 targets에 맞춰 채운다
+  young_owner_factor: 0.119
+  elderly_owner_factor: 2.501
+  # 2024년도 주거실태조사 (국토교통부, 2025-11 발표)
+  # 출처: https://biz.newdaily.co.kr/site/data/html/2025/11/15/2025111500090.html
+  targets:
+    young_owner_share: 0.15      # 청년가구 임차 82.6% + 무상 → 자가 약 15%
+    elderly_owner_share: 0.759   # 고령가구 자가 75.9%
+
+# 가구소득(기준중위소득 대비 %) ~ LogNormal(log(median), sigma)
+# median = base[본인 취업 여부][연령대] × (1 + spouse_earner_bonus · 배우자 취업)
+# 가구소득을 기준중위소득 대비 %로 둔다. 보정 목표는 가계금융복지조사의 상대빈곤율
+# (균등화 처분가능소득 < 중위 50%)이다. 기준중위소득과 실제 중위소득, 처분가능소득과 경상소득이
+# 다르므로 근사 보정이며, 보고서에 한계로 명시한다.
+income_pct:
+  status: calibrated-approx
+  sigma: 0.55
+  base_median:
+    취업:   {"19-34": 95, "35-64": 115, "65+": 80}
+    미취업: {"19-34": 55, "35-64": 50, "65+": 40}
+  spouse_employed_prob: {"19-64": 0.6, "65+": 0.25}
+  spouse_earner_bonus: 0.45
+  # 부모 등 다른 성인과 동거하면 그 소득도 가구소득에 포함 — 인당 가산
+  other_adult_bonus: 0.15
+  # 연령대별 median 배율. calibrate.py가 targets에 맞춰 채운다
+  age_scale: {"19-64": 1.11, "65+": 1.141}
+  # 출처: 가계금융복지조사 (2025-12-04 발표 근로연령 10.3%), 국가지표체계 65세 이상 35.9%(2024)
+  #   https://www.newsis.com/view/NISX20251204_0003428382
+  #   https://www.index.go.kr/unify/idx-info.do?idxCd=1024
+  targets:
+    poverty_rate_19_64: 0.103
+    poverty_rate_65_plus: 0.359

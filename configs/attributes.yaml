@@ -1,0 +1,103 @@
+# 속성 스키마 — 서비스 규칙 · 답변 생성 · 파서 출력이 모두 이 구간을 공유한다.
+#
+# source:
+#   persona    페르소나 필드를 그대로 사용
+#   derived    페르소나 필드에서 결정적으로 유도
+#   sampled    페르소나에 없음 → 조건부 분포에서 샘플링 (보고서에 합성 가정으로 명시)
+#
+# rule_cuts: 판정용 구간 경계. 선정기준에 실제로 등장하는 임계값에 맞춘다. [a, b) 반열림.
+#            서비스 수집 후 등장 임계값을 집계해 확정한다 (provisional: true 인 항목).
+# report_bins: 분포 시각화·보고서용 구간 (판정에는 사용하지 않음).
+# askable: 에이전트가 질문할 수 있는 속성인지. false면 상태에 처음부터 공개.
+# s1: 축소판(DP) 환경에 포함되는지.
+
+attributes:
+  age:
+    source: persona            # Nemotron `age` (만 19세 이상만 존재)
+    dtype: int
+    # 대체로 10년 단위지만 청년(만 34/39세) · 노인(만 65세) 경계에서 분할
+    rule_cuts: [19, 30, 35, 40, 50, 60, 65]
+    labels: ["19-29", "30-34", "35-39", "40-49", "50-59", "60-64", "65+"]
+    report_bins: [19, 30, 40, 50, 60, 70, 80]
+    askable: true
+    s1: true
+    provisional: true
+
+  sex:
+    source: persona            # `sex`: 남자 / 여자
+    dtype: category
+    values: ["남자", "여자"]
+    askable: true
+    s1: false
+
+  marital_status:
+    source: persona            # `marital_status`
+    dtype: category
+    values: ["미혼", "배우자있음", "사별", "이혼"]
+    askable: true
+    s1: false
+
+  province:
+    source: persona            # `province` (17개 시도)
+    dtype: category
+    values: ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기",
+             "강원", "충청북", "충청남", "전북", "전라남", "경상북", "경상남", "제주"]
+    askable: true
+    s1: false
+
+  household_size:
+    source: derived+sampled    # `family_type`(39종)에서 최소 인원 유도, 자녀·기타 인원은 샘플링
+    dtype: int
+    rule_cuts: [1, 2, 3, 4, 5]
+    labels: ["1", "2", "3", "4", "5+"]
+    askable: true
+    s1: true
+
+  single_parent:
+    source: derived            # 한부모·조손: "자녀와 거주 (한부모)", "손자녀와 거주"
+    dtype: bool
+    askable: true
+    s1: false
+
+  youngest_child_age:
+    source: sampled            # 자녀(조손가구는 손자녀) 동거 family_type일 때만, 본인 나이에 조건부
+    dtype: int_or_none
+    rule_cuts: [0, 6, 9, 13, 19]
+    labels: ["0-5", "6-8", "9-12", "13-18", "19+"]
+    none_label: "자녀없음"
+    askable: true
+    s1: false
+    provisional: true          # 아동수당 등 연령 기준은 수집 시점 기준으로 재확인
+
+  employment:
+    source: derived            # occupation == "무직" → 미취업, 그 외 → 취업
+    dtype: category
+    values: ["취업", "미취업"]
+    askable: true
+    s1: false
+
+  housing_tenure:
+    source: sampled            # `housing_type`은 건물 유형(아파트 등)이라 점유형태가 아님
+    dtype: category            # KOSIS 점유형태 분포를 연령·시도·건물유형에 조건부로 샘플링
+    values: ["자가", "전세", "월세", "기타"]
+    askable: true
+    s1: true
+
+  income_pct:
+    source: sampled            # 가구 소득을 기준중위소득(가구원 수별) 대비 %로 환산
+    dtype: float               # KOSIS 소득 분포를 직업·연령·가구원 수에 조건부로 샘플링
+    # 30 생계 / 40 의료 / 48 주거 / 50 교육·차상위 / 60·100·150 각종 바우처·청년 사업
+    rule_cuts: [0, 30, 40, 48, 50, 60, 100, 150]
+    labels: ["<30", "30-40", "40-48", "48-50", "50-60", "60-100", "100-150", "150+"]
+    askable: true
+    s1: true
+    provisional: true
+
+# 참고로 보관만 하고 판정에는 쓰지 않는 페르소나 필드
+passthrough:
+  - housing_type               # 건물 유형 — 점유형태 샘플링의 조건 변수
+  - occupation                 # 1632종 — 취업상태 유도 · 소득 샘플링 조건
+  - education_level
+  - family_type
+  - persona                    # 답변 말투 생성용
+  - family_persona
