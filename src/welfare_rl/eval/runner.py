@@ -20,14 +20,15 @@ from pathlib import Path
 import numpy as np
 
 from welfare_rl.agents.baselines import BASELINES, REFERENCES
-from welfare_rl.env.welfare_env import EnvConfig, EnvData, WelfareEnv
+from welfare_rl.env.welfare_env import ATTRS, EnvConfig, EnvData, WelfareEnv
 from welfare_rl.guardrails.core import GuardrailReport, load_config
 
 OUT_DIR = Path("runs/eval")
 
 
 def run_episode(env: WelfareEnv, policy: Callable, household: int, seed: int,
-                report: GuardrailReport, tag: str) -> dict:
+                report: GuardrailReport, tag: str, capture: bool = False) -> dict:
+    """capture=True면 에피소드 끝의 답변 슬롯(유형·사용한 해석기·재확인 여부)을 함께 반환한다."""
     env.reset(seed=seed, options={"household": household})
     total, n_ask, n_confirm, parse_cost, done = 0.0, 0, 0, 0.0, False
     while not done:
@@ -55,14 +56,22 @@ def run_episode(env: WelfareEnv, policy: Callable, household: int, seed: int,
     prior_only = int((rec & np.isnan(final_status)).sum()) if kind[0] != "handoff" else 0
     if prior_only:
         report.add("prior_only_rec", tag, f"근거 없이 기저율로 {prior_only}개 추천")
-    return {"household": household, "seed": seed, "return": total, "tp": tp, "fp": fp, "fn": fn,
+    row = {"household": household, "seed": seed, "return": total, "tp": tp, "fp": fp, "fn": fn,
             "n_eligible": int(E.sum()), "asks": n_ask, "confirms": n_confirm,
             "parse_cost": parse_cost, "turns": env.turns, "handoff": kind[0] == "handoff",
             "prior_only": prior_only}
+    if capture:
+        row["slots"] = [{"attr": ATTRS[k], "j": j, "type": sl["type"], "answer_id": sl["answer_id"],
+                         "small": "small" in sl["parses"], "medium": "medium" in sl["parses"],
+                         "confirmed_after": j + 1 < len(slots)}
+                        for k, slots in enumerate(env.slots) for j, sl in enumerate(slots)]
+        row["undecided_at_end"] = int(np.isnan(final_status).sum()) if kind[0] != "handoff" else None
+    return row
 
 
 def summarize(rows: list[dict]) -> dict:
-    a = {k: np.array([r[k] for r in rows], dtype=float) for k in rows[0]}
+    numeric = [k for k in rows[0] if k not in ("slots", "undecided_at_end")]  # capture 항목 제외
+    a = {k: np.array([r[k] for r in rows], dtype=float) for k in numeric}
     tp, fp, fn = a["tp"].sum(), a["fp"].sum(), a["fn"].sum()
     precision = tp / max(1, tp + fp)
     recall = tp / max(1, tp + fn)

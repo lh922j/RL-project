@@ -126,3 +126,66 @@ def test_loaded_no_handoff_policy_never_hands_off(env, tmp_path):
     env.reset(seed=0)
     assert env.action_mask()[env.HANDOFF]           # 환경은 이관을 허용하지만
     assert policy(env) != env.HANDOFF                # 정책은 학습 제약을 지킨다
+
+
+def test_cascade_default_steps_match_threshold(env):
+    """make_cascade의 기본 순서는 기존 threshold와 행동이 같아야 한다 (튜닝 격자가 기존 baseline을 포함)."""
+    from welfare_rl.agents.baselines import make_cascade, make_threshold
+
+    env.cfg.ask_mix = {"clean": 0.4, "hard": 0.3, "vague": 0.2, "off": 0.1}
+    for aware in (False, True):
+        a, b = make_threshold(0.8, aware), make_cascade(0.8, ("small", "medium", "confirm"), aware)
+        for h in range(40):
+            env.reset(seed=h, options={"household": h})
+            done = False
+            while not done:
+                act = a(env)
+                assert act == b(env)
+                _, _, term, trunc, _ = env.step(act)
+                done = term or trunc
+    env.cfg.ask_mix = {"clean": 1.0}
+
+
+def test_replay_checker_rejects_any_mismatch():
+    import pytest
+
+    from welfare_rl.eval.replay import CHECK_KEYS, ReplayMismatch, make_checker
+
+    ref = dict.fromkeys(CHECK_KEYS, 1)
+    check = make_checker({"p": [ref]})
+    check("p", 0, dict(ref))
+    with pytest.raises(ReplayMismatch):
+        check("p", 0, {**ref, "return": 1.0000001})
+
+
+def test_template_verdicts_and_wording():
+    from welfare_rl.eval.template_analysis import judge, wording
+
+    assert judge([0.3, 0.4, 0.35, 0.3, 0.45])[0] == "우세"
+    assert judge([0.1, -0.2, 0.05, -0.1, 0.15])[0] == "동률"
+    assert judge([-0.3, -0.4, -0.35, -0.3, -0.45])[0] == "열세"
+    rows = [{"verdict": "우세", "diff": 0.4}, {"verdict": "동률", "diff": 0.0},
+            {"verdict": "표본 부족", "diff": None}]
+    assert wording(rows).startswith("RL이 지지 않았다 (2개 중 우세 1, 동률 1")
+    assert wording(rows[:1]).startswith("모든 틀에서 RL이 높았다")
+    assert wording([*rows, {"verdict": "열세", "diff": -0.2}]).startswith("틀에 따라 갈린다")
+
+
+def test_episode_table_and_template_analysis_end_to_end(env):
+    import numpy as np
+
+    from welfare_rl.agents.baselines import BASELINES
+    from welfare_rl.eval.episodes import episode_table
+    from welfare_rl.eval.template_analysis import analyze, render
+
+    report = GuardrailReport("agent", {"masked_action": "hard", "turn_limit": "soft",
+                                       "prior_only_rec": "soft"})
+    tpl = {aid: f"slot|{aid.split('|')[0]}|normal|{len(aid) % 2}" for aid in env.data.text}
+    hh = np.arange(150)
+    rl_runs = [f"rl_s{s}" for s in range(5)]
+    policies = {"threshold": BASELINES["threshold"], **dict.fromkeys(rl_runs, BASELINES["greedy"])}
+    df = episode_table(env, policies, hh, hh, report, tpl)
+    assert len(df) == 150 * 6 and {"tpl_age", "type_age", "n_clean", "return"} <= set(df.columns)
+    result = analyze(df, rl_runs, ["threshold"])
+    text = render(result, "합성")
+    assert "vs threshold" in text and result["robustness"]["rl"]["n_templates"] > 0

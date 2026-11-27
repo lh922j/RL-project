@@ -94,6 +94,36 @@ def make_threshold(tau: float = 0.8, candidate_aware: bool = False) -> Policy:
     return policy
 
 
+def make_cascade(tau: float, steps: tuple[str, ...], candidate_aware: bool = False) -> Policy:
+    """신뢰도 임계값 cascade의 일반형 (튜닝용). 신뢰도가 tau 미만이거나 판단 불가이면 steps 순서대로 보강한다.
+
+    steps의 원소는 "small"·"medium"(그 해석기로 재해석) 또는 "confirm"(재확인).
+    steps=("small", "medium", "confirm")이면 make_threshold와 같은 행동을 한다.
+    """
+
+    def policy(env: WelfareEnv) -> int:
+        mask = env.action_mask()
+        dep = undecided_dependency(env) if candidate_aware else None
+        for k, slots in enumerate(env.slots):
+            if not slots or (candidate_aware and dep[k] == 0):
+                continue
+            slot = slots[-1]
+            best = next(slot["parses"][p] for p in ("medium", "small", "rule") if p in slot["parses"])
+            if best[0] is not None and best[1] >= tau:
+                continue
+            for step in steps:
+                if step == "confirm":
+                    if mask[len(ATTRS) + k]:
+                        return len(ATTRS) + k
+                elif step not in slot["parses"] and slot["answer_id"]:
+                    a = reparse_action(env, k, len(slots) - 1, step)
+                    if mask[a]:
+                        return a
+        return greedy(env)
+
+    return policy
+
+
 BASELINES: dict[str, Policy] = {
     "ask_all": ask_all,
     "greedy": greedy,

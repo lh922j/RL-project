@@ -156,9 +156,42 @@ def s1_convergence() -> None:
     plt.close(fig)
 
 
+def behavior() -> None:
+    data = json.loads(Path("runs/eval/behavior_val.json").read_text())
+    types = ["clean", "hard", "vague", "off"]
+    tnames = ["분명함", "해석 어려움", "애매함", "회피·엉뚱함"]
+    pols = [("rl_macro_nohandoff", "매크로 DQN (5 seed)", SERIES[0]),
+            ("threshold", "임계값 cascade", SERIES[1]), ("greedy_medium", "중형 고정", SERIES[2])]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.8), sharey=True)
+    for ax, (key, title) in zip(axes, [("confirmed_after", "다시 물어본 비율"),
+                                       ("medium", "중형 LLM으로 재해석한 비율")]):
+        x = np.arange(len(types))
+        w = 0.26
+        for i, (p, label, color) in enumerate(pols):
+            vals = [data[p]["rates"][t][key] for t in types]
+            ax.bar(x + (i - 1) * (w + 0.02), vals, width=w, color=color, label=label)
+            if p == "rl_macro_nohandoff":
+                for xi, v in zip(x + (i - 1) * (w + 0.02), vals):
+                    ax.text(xi, v + 0.02, f"{v:.2f}", ha="center", fontsize=8, color=INK)
+        ax.set_xticks(x, tnames)
+        ax.set_title(title, fontsize=11)
+        ax.grid(axis="x", visible=False)
+        ax.set_ylim(0, 1.12)
+    axes[0].set_ylabel("답변 슬롯 중 비율 (val 2,000가구)")
+    axes[0].set_xlabel("답변 유형 (정책에게는 보이지 않음)")
+    axes[1].set_xlabel("답변 유형 (정책에게는 보이지 않음)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=3, fontsize=9, bbox_to_anchor=(0.5, -0.01))
+    fig.suptitle("RL이 배운 것 — 문제 있는 답변일수록 다시 묻는다", x=0.01, ha="left",
+                 fontsize=12, fontweight="bold", color=INK)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.savefig(OUT / "behavior.png", dpi=180)
+    plt.close(fig)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in (learning_curves, test_results, parser_formats, s1_convergence):
+    for f in (learning_curves, test_results, parser_formats, s1_convergence, behavior):
         f()
         print(f"  {f.__name__}")
     print(f"→ {OUT}")

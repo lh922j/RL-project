@@ -1,0 +1,66 @@
+# 사후 분석 규칙 — test 재생 결과와 cascade 튜닝 결과를 보기 전에 고정한다 (2026-11-28 커밋).
+#
+# 배경: 평가의 불확실성을 가구·seed 단위로만 계산했는데, 결과를 좌우하는 단위는 답변 틀이다
+# (val·test에 속성당 2~10개). 그래서 (1) test를 같은 조건으로 재생해 틀 정보를 기록하고,
+# (2) baseline cascade를 train에서 튜닝해 val에서 다시 비교한다.
+#
+# 이미 본 것 (이 규칙을 쓰기 전): val 2,000가구의 틀별 표 (runs/eval/template_check_val.parquet).
+#   월소득 틀 5개에서 RL−threshold +0.08 ~ +1.63, 나이 틀 5개에서 −0.001 ~ +0.62.
+# 아직 보지 않은 것: test의 틀별 결과, 튜닝한 cascade의 성능.
+
+replay:
+  purpose: "잠긴 test 평가에 답변 틀 기록을 추가한다 (재평가가 아니라 로깅 보강)"
+  conditions:
+    - "평가 코드 변경은 로깅뿐이다 (run_episode의 capture 옵션). 정책·환경·보상·seed는 그대로"
+    - "test에 올렸던 정책 18개를 모두 재생한다"
+    - "재생한 에피소드의 보상·TP·FP·FN·질문 수·턴 수가 잠긴 로그와 한 건이라도 다르면 결과를 버리고 중단한다"
+    - "재생은 1회만 한다 (runs/eval/test_replay/REPLAY_LOCK)"
+    - "재생 결과를 보고 정책·baseline·보상 설계를 바꾸지 않는다"
+  caveat: "test 당시 코드는 커밋되지 않아 diff로 증명할 수 없다. 동일성의 근거는 에피소드 단위 수치 일치 검증이다"
+
+template_report:
+  rl_group: "macro_dqn_nohandoff_s{0..4}"      # val만으로 선택한 대표 변형
+  comparators: [threshold, voi, greedy_medium]
+  attributes: [monthly_income, age, youngest_child_age]
+  unit: "에피소드에서 그 속성의 첫 답변에 쓰인 틀"
+  min_episodes_per_cell: 30                     # 비교군·각 RL seed 모두 30 에피소드 이상인 틀만 판정
+  verdict_per_template: >-
+    틀마다 seed별 차이(RL seed 평균 − 비교군 평균) 5개의 95% t-구간(자유도 4)을 구한다.
+    구간이 0보다 위면 '우세', 0을 포함하면 '동률', 0보다 아래면 '열세'.
+  no_confidence_interval: "틀이 10개 미만이므로 틀 단위 신뢰구간은 내지 않는다. 개수와 범위만 보고한다"
+  by_type: "틀 유형(일반 normal / 엉뚱한 답 off / 회피 evasive)별 차이도 따로 보고한다"
+  wording:   # 비교군마다 적용
+    all_win: "판정 대상 틀 모두에서 RL 우세 → 'test의 모든 틀에서 RL이 높았다'"
+    no_loss: "열세 0, 동률 1개 이상 → 'RL이 지지 않았다 (N개 중 k개 우세, m개 동률)'"
+    mixed: "열세 1개 이상 → '틀에 따라 갈린다'"
+  headline: "결과와 무관하게 '+0.289 [+0.250, +0.331]'을 주 수치로 쓰지 않는다. 틀별 차이의 범위로 보고한다"
+  caveats:
+    - "틀은 (실제 값, 답변 유형)에 따라 정해지므로 틀별 가구 구성이 완전히 같지는 않다"
+    - "같은 가구라도 정책마다 뽑히는 답변 유형이 달라 틀별 비교는 쌍체가 아니다"
+
+cascade_tuning:
+  purpose: "baseline이 약해서 생긴 차이인지 확인한다 (val 탐색 — test에는 올리지 않는다)"
+  grid:
+    tau: [0.3, 0.6, 0.85, 0.95, 0.99, 0.999]
+    steps:            # 신뢰도가 tau 미만이거나 판단 불가일 때 시도하는 순서
+      - [small, medium, confirm]     # 현재 threshold와 같은 구조
+      - [medium, confirm]
+      - [small, confirm]
+      - [confirm]
+      - [small, medium]
+      - [medium]
+    candidate_aware: [false, true]
+  selection: "train 2,000가구(seed 20261128) 평균 보상이 가장 높은 설정 1개"
+  report_set: >-
+    val 가구 중 DQN 체크포인트 선택에 쓴 400가구(rng 1234)를 뺀 나머지에서 2,000가구(seed 20261128).
+    RL은 기존 체크포인트(5 seed)를 그대로 쓴다.
+  metrics:
+    gap_untuned: "RL(가구별 5 seed 평균) − threshold(tau 0.8)"
+    gap_tuned: "RL − 튜닝한 cascade"
+    closure: "1 − gap_tuned / gap_untuned"
+    robustness: "월소득·나이 틀별 평균 보상의 범위(최대 − 최소), 30 에피소드 이상인 틀만"
+  wording:
+    no_difference: "gap_tuned의 가구 bootstrap 95% 구간이 0을 포함하거나 음수 → '튜닝한 규칙과 차이 없음. 이 설정에서는 RL까지 필요하지 않다'"
+    mostly_closed: "closure ≥ 0.5 → '차이의 절반 이상이 baseline 튜닝으로 사라진다'. 주 주장을 강건성으로 옮긴다 (RL의 robustness 범위가 더 좁을 때만)"
+    remains: "closure < 0.5 → '튜닝 후에도 차이의 절반 이상이 남는다'. 크기는 범위로 보고한다"
+  caveat: "가구 bootstrap 구간은 틀 변동을 담지 못하므로 하한으로만 읽는다. 틀별 표를 함께 보고한다"
