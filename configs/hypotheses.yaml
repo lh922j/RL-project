@@ -1,0 +1,98 @@
+# 사전 등록 가설과 판정 기준 — eval/verdict.py가 저장된 결과물에 기계적으로 적용한다.
+#
+# 원칙
+#   - 기준은 결과를 보기 전에 작성된 문서·코드에서 그대로 옮긴다 (source에 출처와 시점).
+#   - 사전 문서에 수치가 없던 기준은 새로 만들지 않는다 → kind: no_criterion (측정값만 보고).
+#   - 사전 문구를 계산 가능한 규칙으로 옮길 때 해석이 필요했으면 operationalization에 적고,
+#     그 해석이 결과를 본 뒤에 작성됐다는 사실을 written_after_results로 표시한다.
+#   - 사전 계획에서 벗어난 실행은 deviations에 적는다. 판정은 바뀌지 않는다.
+
+registered:
+  plan_v3: {path: docs/plan.md, modified: "2026-10-31T20:24", note: "git 미커밋 — 수정 시각만 근거"}
+  gate_code: {path: src/welfare_rl/parsers/evaluate.py, note: "GATE 수치는 첫 해석기 평가(2026-11-18) 전에 작성"}
+  final_code: {path: src/welfare_rl/eval/final.py, note: "REFERENCE_BASELINE은 세션 기록상 test 실행 전에 작성. 단 파일 시각이 LOCK과 같은 분(22:17)이라 시각만으로는 선후 증명 불가"}
+
+# RL 대표 변형 선택 규칙 (test를 보지 않고 val만으로 결정): seed별 val 최고 보상의 평균이 가장 큰 변형
+rl_selection:
+  candidates: {macro_dqn: "macro_s{}", macro_dqn_nohandoff: "macro_nohandoff_s{}"}
+  seeds: [0, 1, 2, 3, 4]
+  written_after_results: true   # 규칙 자체는 test 결과 후 작성. 단 입력은 val뿐이다.
+
+hypotheses:
+  - id: GNG1
+    title: "go/no-go 1 — 1인당 자격 서비스 수"
+    source: "plan_v3 §10: 대략 평균 2~10개에 분산이 있을 것"
+    kind: range
+    metric: mean_eligible_per_household
+    range: [2, 10]
+    on_fail: "A'안 전환"
+    note: "'분산이 있을 것'은 수치 기준이 없어 판정에서 제외"
+
+  - id: GNG2
+    title: "go/no-go 2 — 해석기 간 정확도 차이 (hard 유형, 생성 라벨 기준)"
+    source: "gate_code GATE"
+    kind: all_at_least
+    metrics: {medium_minus_rule: 0.15, medium_minus_small: 0.05}
+    on_fail: "A'안 전환"
+
+  - id: S1
+    title: "S1 — 축소판에서 Q-learning이 DP 최적값에 수렴"
+    source: "plan_v3 §6: 같은 환경에서 Q-learning·SARSA·DQN이 DP 최적값에 수렴하는지 확인"
+    kind: no_criterion
+    metric: s1_gap_ratio
+
+  - id: H1
+    title: "H1 — RL 라우팅이 VoI·임계값 라우팅보다 같은 F1에서 평균 비용을 δ 이상 줄인다"
+    source: "plan_v3 §3 H1"
+    kind: cost_at_f1
+    split: test
+    comparators: [voi, threshold]
+    delta_rule: "파일럿 seed 간 표준편차의 2배"
+    operationalization: >-
+      각 비교군 B에 대해 F1_RL ≥ F1_B 이고 cost_RL ≤ cost_B − δ 이면 통과. 둘 다 통과해야 H1 통과.
+      비용 = 에피소드당 해석 비용(parse_cost). δ = 대표 RL 변형의 seed별 val 최고 보상 표준편차 × 2
+      (사전에 파일럿을 지정하지 않았으므로 학습 seed로 대신 — 사후 산정).
+    written_after_results: true
+
+  - id: P1
+    title: "사전 지정 비교 — test 보상, greedy_medium 대비 쌍체 차이 > 0"
+    source: "final_code REFERENCE_BASELINE"
+    kind: paired_superiority
+    split: test
+    comparators: [greedy_medium]
+    alpha: 0.05
+
+  - id: P2
+    title: "보조 — test 보상, 모든 비학습 baseline 대비 쌍체 차이 > 0 (Holm 보정)"
+    source: "plan_v3 §7 baseline 1~7 (6·7이 가장 강한 비교군으로 사전 지정)"
+    kind: paired_superiority
+    split: test
+    comparators: [ask_all, greedy, greedy_medium, threshold, voi]
+    alpha: 0.05
+    correction: holm
+    written_after_results: true   # 보조 분석 자체를 test 이후 추가함
+
+  - id: H2
+    title: "H2 — 균일 비용·노이즈 없음에서 질문 정책과 greedy의 가치 차이가 유의하지 않다"
+    source: "plan_v3 §3 H2: RL 질문 정책 vs 정보이득 greedy, 95% 신뢰구간"
+    kind: deviated
+    metric: s1_greedy_gap_ratio
+    reason: >-
+      사전 설계(RL vs 정보이득 greedy, 신뢰구간 검정)대로 실행하지 않았다. 실제 실행은 축소판에서
+      DP 최적 정책 vs 1-step 전망 greedy의 정확 계산이라 신뢰구간이 없고, 사전 기준을 적용할 수 없다.
+      측정값만 보고한다. (처음 작성한 허용치 0.0 규칙은 반올림된 출력 "0.0%"를 보고 결과 후에 정한
+      것이어서 폐기했다.)
+    deviations:
+      - "RL 정책 대신 DP 최적 정책과 비교함 (축소판, 정확 계산)"
+      - "정보이득 greedy 대신 1-step 전망 greedy를 사용함"
+
+  - id: H3
+    title: "H3 — 상각 (MCTS 대비 추론 시간)"
+    source: "plan_v3 §3 H3"
+    kind: not_run
+
+protocol:
+  - {id: test_once, rule: "test는 1회만 평가", check: lock_exists}
+  - {id: test_size, rule: "test 1만 가구 이상", check: test_households_at_least, value: 10000}
+  - {id: seeds, rule: "10 seed", check: seeds_at_least, value: 10}
+  - {id: human_test_set, rule: "사람 작성 test 세트 (확장 범위)", check: not_run}

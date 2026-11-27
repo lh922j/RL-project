@@ -1,0 +1,76 @@
+# 가드레일 모드: hard(위반 시 실패) / soft(경고만) / off
+# 운영 원칙: 새 검사는 soft로 시작 → 경고를 검토해 오탐을 없애거나 기준을 고친다 → 경고 0건이 유지되면 hard로 승격.
+# 승격 이력은 아래 history에 남긴다.
+
+rules:
+  # 처음부터 hard: 구조·참조 오류는 오탐이 없다
+  schema_valid: hard          # DSL 구조 (pydantic)
+  unique_ids: hard            # servId 중복
+  source_exists: hard         # 원문(details.jsonl)에 있는 servId인지
+  attr_known: hard            # attributes.yaml에 정의된 속성만 참조
+  value_in_domain: hard       # 범주 값·수치 범위가 스키마 안에 있는지
+  examples_pass: hard         # 골든 테스트 케이스 통과
+  # soft로 시작했다가 경고 0건 확인 후 hard로 승격 (history 참고)
+  evidence_present: hard      # 근거 인용이 1개 이상
+  evidence_quoted: hard       # 인용이 원문에 그대로 있는지 (할루시네이션 방지)
+  thresholds_cited: hard      # 규칙의 수치 임계값이 원문에 등장하는지 (환산값은 note로 설명)
+  threshold_aligned: hard     # 임계값이 attributes.yaml rule_cuts 경계와 맞는지
+  observable_attrs: hard      # 질문으로 관측되거나 관측값에서 계산되는 속성만 쓰는지
+  # soft 유지: 기준 검토가 남아 있다
+  eligibility_rate: soft      # 가구 풀에서 자격 비율이 극단적이지 않은지
+
+eligibility_rate:
+  min: 0.001
+  max: 0.95
+  sample: 30000
+
+history:
+  - date: 2026-11-17
+    stage: rules
+    promoted: [evidence_present, evidence_quoted, thresholds_cited, threshold_aligned]
+    reason: >-
+      첫 빌드 soft 경고 64건 검토 — 오탐 0건. thresholds_cited 8건은 근사·환산 조건에 note 추가,
+      threshold_aligned 20건은 attributes.yaml rule_cuts 갱신(생계 30→32%, 65/200/250%, 55세 등)으로 해소.
+      인용 59개 전부 원문 일치. 재빌드 경고 0건 확인 후 승격.
+    kept_soft:
+      binned_attrs_only: "monthly_income·n_children·spouse 등 보조 컬럼을 질문으로 관측할지 환경 설계에서 결정"
+      eligibility_rate: "허용 범위(0.1%~95%)가 임시값"
+  - date: 2026-11-18
+    stage: rules
+    promoted: [observable_attrs]
+    reason: >-
+      binned_attrs_only를 observable_attrs로 재정의. 배우자·배우자 취업·자녀 수(n_kids)·부모 동거를 질문 속성으로
+      추가하고, 소득은 월 가구소득을 질문해 income_pct를 계산하도록 스키마 변경. 경고 36건 → 0건 확인 후 승격.
+  - date: 2026-11-18
+    stage: answers
+    promoted: [length_bounds, hangul_ratio]
+    reason: >-
+      첫 생성 811건에서 hangul_ratio soft 경고 32건이 모두 오탐({VALUE}의 영문자 집계)이었음 → 검사 수정 후 0건.
+      length_bounds는 경고 0건. 같은 실행에서 unit_after_slot 위반 43건은 버리지 않고 결정적 수리(repair) 단계를
+      추가해 해소(unit_repaired soft 기록), 기존 시도에 소급 적용해 게이트(age 틀 확보율 10/24) 통과.
+
+# 답변 생성 단계: 항목 검사의 hard는 "그 항목을 버린다"는 뜻이다 (단계 실패는 answers_gate가 정한다).
+answers:
+  placeholder_count: hard     # slot 틀은 {VALUE} 정확히 1개, 회피·full 답변은 0개
+  no_extra_digits: hard       # slot 틀에 다른 숫자가 있으면 정답이 흐려진다
+  unit_after_slot: hard       # "{VALUE} 살" — 렌더러가 단위를 넣으므로 중복된다 (수리 후에도 남으면 버림)
+  unit_repaired: soft         # 단위 중복을 자동 수리함 (기록용)
+  length_bounds: hard
+  hangul_ratio: hard          # 2026-11-18 자리표시자 영문자 오탐 수정 후 승격
+  duplicate: soft             # 같은 칸의 중복 문장은 버리고 경고
+  cell_yield: hard            # 칸별 확보율 미달 → 단계 실패
+
+answers_gate:
+  min_cell_yield: 0.5
+
+# 해석기 출력(시스템 fallback): hard는 "그 출력을 버리고 판단 불가로 처리"한다.
+parses:
+  json_valid: hard
+  value_in_domain: hard
+  unknown_with_value: soft    # unknown=true인데 값도 준 경우 — 값은 버리고 경고
+
+# 에이전트 실행 단계
+agent:
+  masked_action: hard         # 마스킹된 행동 → 실행 중단
+  turn_limit: soft            # 턴 상한 도달
+  prior_only_rec: soft        # 판정 '모름' 서비스를 기저율만으로 추천 (근거 없는 추천)

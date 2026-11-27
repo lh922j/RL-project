@@ -15,9 +15,9 @@ attributes:
   age:
     source: persona            # Nemotron `age` (만 19세 이상만 존재)
     dtype: int
-    # 대체로 10년 단위지만 청년(만 34/39세) · 노인(만 65세) 경계에서 분할
-    rule_cuts: [19, 30, 35, 40, 50, 60, 65]
-    labels: ["19-29", "30-34", "35-39", "40-49", "50-59", "60-64", "65+"]
+    # 대체로 10년 단위지만 선정기준 경계에서 분할: 24(여성청소년) 34/39(청년) 54(주택연금) 64/69(노인·취업지원)
+    rule_cuts: [19, 25, 30, 35, 40, 50, 55, 60, 65, 70]
+    labels: ["19-24", "25-29", "30-34", "35-39", "40-49", "50-54", "55-59", "60-64", "65-69", "70+"]
     report_bins: [19, 30, 40, 50, 60, 70, 80]
     askable: true
     s1: true
@@ -62,8 +62,9 @@ attributes:
   youngest_child_age:
     source: sampled            # 자녀(조손가구는 손자녀) 동거 family_type일 때만, 본인 나이에 조건부
     dtype: int_or_none
-    rule_cuts: [0, 6, 9, 13, 19]
-    labels: ["0-5", "6-8", "9-12", "13-18", "19+"]
+    # 경계: 2(부모급여) 5(스포츠) 7·8(초등·에너지) 9(아동수당) 13·14(돌봄·예방접종) 16(고교) 18·19(한부모·다자녀)
+    rule_cuts: [0, 2, 5, 6, 7, 8, 9, 13, 14, 16, 18, 19]
+    labels: ["0-1", "2-4", "5", "6", "7", "8", "9-12", "13", "14-15", "16-17", "18", "19+"]
     none_label: "자녀없음"
     askable: true
     s1: false
@@ -84,14 +85,60 @@ attributes:
     s1: true
 
   income_pct:
-    source: sampled            # 가구 소득을 기준중위소득(가구원 수별) 대비 %로 환산
-    dtype: float               # KOSIS 소득 분포를 직업·연령·가구원 수에 조건부로 샘플링
-    # 30 생계 / 40 의료 / 48 주거 / 50 교육·차상위 / 60·100·150 각종 바우처·청년 사업
-    rule_cuts: [0, 30, 40, 48, 50, 60, 100, 150]
-    labels: ["<30", "30-40", "40-48", "48-50", "50-60", "60-100", "100-150", "150+"]
-    askable: true
+    source: computed           # monthly_income ÷ 기준중위소득(household_size) × 100 — 질문하지 않고 계산
+    computed_from: [monthly_income, household_size]
+    dtype: float
+    # 2026 기준: 32 생계 / 40 의료 / 48 주거 / 50 교육·차상위 / 60 청년월세 / 65 한부모 / 100·150·200·250 각종 사업
+    rule_cuts: [0, 32, 40, 48, 50, 60, 65, 100, 150, 200, 250]
+    labels: ["<32", "32-40", "40-48", "48-50", "50-60", "60-65", "65-100", "100-150", "150-200", "200-250", "250+"]
+    askable: false
     s1: true
     provisional: true
+
+  monthly_income:
+    source: sampled            # 가구 월소득(원). 사람은 소득을 금액으로 답하므로 이것을 질문한다
+    dtype: float
+    askable: true
+    s1: true
+
+  spouse:
+    source: derived            # family_type에 배우자 동거 포함
+    dtype: bool
+    askable: true
+    s1: false
+
+  spouse_employed:
+    source: sampled            # 배우자가 있을 때 연령대별 취업 확률로 샘플링
+    dtype: bool
+    askable: true
+    s1: false
+
+  n_kids:
+    source: derived+sampled    # 동거 자녀 수 (조손가구는 손자녀 수)
+    dtype: int
+    rule_cuts: [0, 1, 2, 3]
+    labels: ["0", "1", "2", "3+"]
+    askable: true
+    s1: false
+
+  lives_with_parents:
+    source: derived            # family_type에 부모·조부모 동거 포함 — 청년 독립거주·세대주 판정용
+    dtype: bool
+    askable: true
+    s1: false
+
+# 데이터 생성 내부용 컬럼 (질문 대상 아님) — 규칙에서 쓰면 가드레일 observable_attrs가 경고한다
+derived_columns:
+  n_children:         {dtype: int, range: [0, 10]}
+  n_grandchildren:    {dtype: int, range: [0, 10]}
+
+# 연속형 속성의 값 범위 (가드레일 value_in_domain)
+ranges:
+  age: [19, 120]
+  household_size: [1, 15]
+  youngest_child_age: [0, 100]
+  income_pct: [0, 1000]
+  monthly_income: [0, 100000000]
 
 # 참고로 보관만 하고 판정에는 쓰지 않는 페르소나 필드
 passthrough:

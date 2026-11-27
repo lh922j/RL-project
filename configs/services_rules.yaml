@@ -1,0 +1,643 @@
+# 서비스 자격 규칙 원본 — 사람이 검수하는 파일.
+# 빌드: uv run python -m welfare_rl.rules.build  (가드레일 검사 후 data/services/services.jsonl 생성)
+#
+# 작성 원칙
+#   - 규칙은 "이 가구가 서비스를 받을 수 있는가"를 판정한다 (아동 대상 서비스는 해당 아동이 있는 가구).
+#   - evidence.quote는 원문(대상·선정기준)에서 그대로 옮긴다. 가드레일이 원문 포함 여부를 검사한다.
+#   - 원문 수치를 환산한 임계값(연소득 → 월소득 등)은 조건에 note로 환산 근거를 적는다.
+#   - 근사(approximations)와 버린 조건(dropped_conditions)은 보고서 한계 절의 근거가 된다.
+#   - status: draft(초안) → reviewed(사람 검수 완료). excluded는 exclude_reason 필수.
+#
+# 공통 근사
+#   - 소득인정액(소득 + 재산 환산) ≈ 가구소득의 기준중위소득 대비 % (income_pct). 재산 기준은 반영하지 않는다.
+#   - 기초생활수급자 ≈ income_pct ≤ 급여별 선정기준(생계 32 / 의료 40 / 주거 48 / 교육 50),
+#     "수급자 또는 차상위" ≈ income_pct ≤ 50.
+#   - 자녀 관련 조건은 막내 자녀 나이(youngest_child_age)로 판정한다 (자녀가 여럿이면 근사).
+#   - n_kids는 동거 자녀 수(조손가구는 손자녀 수), income_pct는 monthly_income과 household_size로 계산된다.
+
+services:
+
+  # ── 기초생활보장 ─────────────────────────────────────────────
+  - service_id: WLF00001132
+    name: 생계급여(맞춤형 급여)
+    rule: {attr: income_pct, lte: 32}
+    evidence:
+      - quote: "생계급여 기준 중위소득 32% 이하"
+        supports: income_pct ≤ 32
+    approximations: ["소득인정액을 가구소득 %로 근사"]
+    dropped_conditions: ["부양의무자 기준(연 1.3억 또는 재산 12억 초과)", "타 법령 생계 보장 시설 거주자 제외"]
+    examples:
+      - {household: {income_pct: 30}, eligible: true}
+      - {household: {income_pct: 33}, eligible: false}
+
+  - service_id: WLF00000102
+    name: 의료급여(의료급여)
+    rule: {attr: income_pct, lte: 40, note: "의료급여 선정기준 기준중위소득 40% (보건복지부 고시, 원문에 수치 없음)"}
+    evidence:
+      - quote: "「국민기초생활보장법」에 의한 수급권자"
+        supports: 기초생활보장 의료급여 수급권자
+    approximations: ["의료급여 수급자 ≈ income_pct ≤ 40"]
+    dropped_conditions: ["1종/2종 구분(근로능력)", "행려환자·타법 수급권자", "부양의무자 기준"]
+    examples:
+      - {household: {income_pct: 38}, eligible: true}
+      - {household: {income_pct: 41}, eligible: false, why: "의료급여 40% 초과"}
+
+  - service_id: WLF00003201
+    name: 주거급여(맞춤형 급여)
+    rule: {attr: income_pct, lte: 48}
+    evidence:
+      - quote: "기준중위소득의 48% 이하인 가구"
+        supports: income_pct ≤ 48
+    approximations: ["소득인정액을 가구소득 %로 근사"]
+    examples:
+      - {household: {income_pct: 47}, eligible: true}
+      - {household: {income_pct: 49}, eligible: false, why: "주거급여 48% 초과"}
+
+  - service_id: WLF00001089
+    name: 교육급여(맞춤형 급여)
+    rule:
+      all:
+        - {attr: income_pct, lte: 50}
+        - {attr: youngest_child_age, between: [7, 18], note: "초·중·고 재학 ≈ 막내 7~18세"}
+    evidence:
+      - quote: "소득인정액이 기준중위소득의 50% 이하인 가구의 초·중·고등학생"
+        supports: income_pct ≤ 50, 학령기 자녀
+    approximations: ["초·중·고 재학 자녀 ≈ 막내 자녀 7~18세"]
+    dropped_conditions: ["의사상자 자녀", "평생교육시설 재학"]
+    examples:
+      - {household: {income_pct: 45, youngest_child_age: 10}, eligible: true}
+      - {household: {income_pct: 45, youngest_child_age: 5}, eligible: false, why: "미취학 자녀"}
+
+  - service_id: WLF00001138
+    name: 자활근로(기초, 차상위)
+    rule:
+      all:
+        - {attr: income_pct, lte: 50}
+        - {attr: age, lte: 64, note: "근로능력 ≈ 65세 미만"}
+    evidence:
+      - quote: "근로능력이 있고, 소득인정액이 기준 중위소득 50% 이하인 사람"
+        supports: income_pct ≤ 50, 근로능력
+    approximations: ["근로능력 ≈ 65세 미만"]
+    dropped_conditions: ["조건부수급자 우선 선정", "시·군·구청장 판단"]
+    examples:
+      - {household: {income_pct: 45, age: 50}, eligible: true}
+      - {household: {income_pct: 45, age: 70}, eligible: false, why: "근로능력 연령 초과"}
+
+  - service_id: WLF00000100
+    name: 자산형성지원사업(희망저축계좌Ⅰ, Ⅱ)
+    rule:
+      all:
+        - {attr: income_pct, lte: 50}
+        - {attr: employment, eq: 취업}
+    evidence:
+      - quote: "가구 전체의 소득인정액이 기준 중위소득 50% 이하"
+        supports: income_pct ≤ 50
+      - quote: "현재 근로활동 중이며 근로·사업소득이 있는 가구"
+        supports: 취업
+    approximations: ["가구 내 근로 ≈ 본인 취업", "Ⅰ유형(생계·의료 수급 + 근로소득 하한)과 Ⅱ유형을 합쳐 판정"]
+    examples:
+      - {household: {income_pct: 45, employment: 취업}, eligible: true}
+      - {household: {income_pct: 45, employment: 미취업}, eligible: false, why: "근로 없음"}
+
+  # ── 노인 ─────────────────────────────────────────────────────
+  - service_id: WLF00001164
+    name: 기초연금
+    rule:
+      all:
+        - {attr: age, gte: 65}
+        - any:
+            - all:
+                - {attr: spouse, eq: false}
+                - {attr: monthly_income, lte: 2470000}
+            - all:
+                - {attr: spouse, eq: true}
+                - {attr: monthly_income, lte: 3952000}
+    evidence:
+      - quote: "만 65세 이상인 어르신으로서 소득인정액이 매년 보건복지부장관이 정하여 고시하는 금액 이하인 사람"
+        supports: age ≥ 65
+      - quote: "단독가구는 2,470,000원, 부부가구는 3,952,000원"
+        supports: 선정기준액
+    approximations: ["소득인정액(근로소득 공제·재산 환산) ≈ 가구 월소득"]
+    dropped_conditions: ["직역연금 수급권자와 배우자 제외", "재산의 소득환산액"]
+    examples:
+      - {household: {age: 70, spouse: false, monthly_income: 2000000}, eligible: true}
+      - {household: {age: 70, spouse: true, monthly_income: 3000000}, eligible: true}
+      - {household: {age: 70, spouse: false, monthly_income: 3000000}, eligible: false}
+      - {household: {age: 64, spouse: false, monthly_income: 1000000}, eligible: false}
+
+  - service_id: WLF00001155
+    name: 노인일자리 및 사회활동 지원사업
+    rule:
+      all:
+        - {attr: age, gte: 65}
+        - {attr: income_pct, gt: 32, note: "생계급여 수급자 제외 (생계 32%)"}
+        - {attr: employment, eq: 미취업, note: "건강보험 직장가입자 제외 ≈ 미취업"}
+    evidence:
+      - quote: "65세 이상 어르신을 지원하며"
+        supports: age ≥ 65
+      - quote: "「국민기초생활보장법」에 의한 생계급여 수급자"
+        supports: 생계급여 수급자 제외
+      - quote: "국민건강보험 직장가입자(취업알선형 제외)"
+        supports: 직장가입자 제외
+    approximations: ["직장가입자 제외 ≈ 미취업", "사업 유형별(공익활동·역량활용·사회서비스형) 기준을 합침"]
+    dropped_conditions: ["60~64세 참여 가능 유형", "장기요양 등급자 제외", "활동역량 종합 판단"]
+    examples:
+      - {household: {age: 70, income_pct: 60, employment: 미취업}, eligible: true}
+      - {household: {age: 70, income_pct: 25, employment: 미취업}, eligible: false, why: "생계급여 수급자 제외"}
+
+  - service_id: WLF00003191
+    name: 노인맞춤돌봄서비스
+    rule:
+      all:
+        - {attr: age, gte: 65}
+        - any:
+            - {attr: income_pct, lte: 50, note: "기초생활수급자·차상위 ≈ 기준중위소득 50%"}
+            - all:
+                - {attr: spouse, eq: false}
+                - {attr: monthly_income, lte: 2470000, note: "기초연금 단독가구 선정기준액"}
+            - all:
+                - {attr: spouse, eq: true}
+                - {attr: monthly_income, lte: 3952000, note: "기초연금 부부가구 선정기준액"}
+    evidence:
+      - quote: "돌봄서비스가 필요한 65세 이상 ①국민기초생활 수급자, ②차상위 계층 또는 ③기초연금수급자"
+        supports: age ≥ 65, 수급·차상위·기초연금
+    approximations: ["기초연금수급자 ≈ 기초연금 규칙과 동일 기준"]
+    dropped_conditions: ["돌봄 필요도 조사(사회·신체·정신 영역)", "장기요양 등급자 등 유사 중복사업 이용자 제외"]
+    examples:
+      - {household: {age: 75, income_pct: 45, spouse: false, monthly_income: 1500000}, eligible: true}
+      - {household: {age: 75, income_pct: 200, spouse: false, monthly_income: 5000000}, eligible: false, why: "저소득·기초연금 기준 모두 초과"}
+
+  - service_id: WLF00001108
+    name: 주택담보노후연금보증
+    rule:
+      all:
+        - {attr: age, gte: 55}
+        - {attr: housing_tenure, eq: 자가}
+    evidence:
+      - quote: "만 55세 이상(부부인 경우 연장자 기준)"
+        supports: age ≥ 55
+      - quote: "공시가격 12억원 이하 주택 소유자"
+        supports: 자가
+    approximations: ["부부 연장자 기준 ≈ 본인 나이"]
+    dropped_conditions: ["공시가격 12억원 이하"]
+    examples:
+      - {household: {age: 60, housing_tenure: 자가}, eligible: true}
+      - {household: {age: 54, housing_tenure: 자가}, eligible: false, why: "55세 미만"}
+
+  # ── 영유아·아동 ──────────────────────────────────────────────
+  - service_id: WLF00001171
+    name: 아동수당 지급
+    rule: {attr: youngest_child_age, lt: 9}
+    evidence:
+      - quote: "만 9세미만 아동에게 지급합니다."
+        supports: 막내 < 9세
+    dropped_conditions: ["대한민국 국적·주민등록"]
+    examples:
+      - {household: {youngest_child_age: 8}, eligible: true}
+      - {household: {youngest_child_age: 9}, eligible: false}
+      - {household: {}, eligible: false, why: "자녀 없음(결측)"}
+
+  - service_id: WLF00004657
+    name: 부모급여 지원
+    rule: {attr: youngest_child_age, lte: 1}
+    evidence:
+      - quote: "2세 미만의 아동(0~23개월)에게 지원합니다."
+        supports: 막내 0~1세
+    dropped_conditions: ["대한민국 국적·주민등록"]
+    examples:
+      - {household: {youngest_child_age: 1}, eligible: true}
+      - {household: {youngest_child_age: 2}, eligible: false, why: "2세 이상"}
+
+  - service_id: WLF00004656
+    name: 첫만남이용권
+    rule: {attr: youngest_child_age, lte: 1, note: "출생 후 2년 이내 ≈ 0~1세"}
+    evidence:
+      - quote: "주민등록상 생년월일로부터 2년이 초과되지 않는 출생아"
+        supports: 막내 0~1세
+    approximations: ["출생 후 2년 이내 ≈ 막내 0~1세"]
+    examples:
+      - {household: {youngest_child_age: 0}, eligible: true}
+      - {household: {youngest_child_age: 3}, eligible: false, why: "출생 2년 초과"}
+
+  - service_id: WLF00003253
+    name: 가정양육수당 지원사업
+    rule: {attr: youngest_child_age, between: [2, 6]}
+    evidence:
+      - quote: "초등학교 미취학 24개월 이상~86개월 미만 아동"
+        supports: 막내 2~6세
+    approximations: ["24~86개월 ≈ 2~6세"]
+    dropped_conditions: ["어린이집·유치원·종일제 아이돌봄 미이용 (가정양육 여부 미관측)"]
+    examples:
+      - {household: {youngest_child_age: 4}, eligible: true}
+      - {household: {youngest_child_age: 7}, eligible: false, why: "86개월 이상"}
+
+  - service_id: WLF00000969
+    name: 유아학비 지원(3~5세 누리과정 지원)
+    status: excluded
+    exclude_reason: "유치원 재원 여부가 관측되지 않고, 가정양육수당과 상호 배타적이라 둘 다 넣으면 정답이 모순된다"
+
+  - service_id: WLF00000024
+    name: 아이돌봄서비스
+    rule:
+      all:
+        - {attr: youngest_child_age, lte: 12}
+        - {attr: income_pct, lte: 250}
+        - any:
+            - all:
+                - {attr: employment, eq: 취업}
+                - {attr: spouse_employed, eq: true}
+            - all:
+                - {attr: employment, eq: 취업}
+                - {attr: single_parent, eq: true}
+            - all:
+                - {attr: n_kids, gte: 2}
+                - {attr: youngest_child_age, lte: 12}
+    evidence:
+      - quote: "아동의 연령이 12세 이하"
+        supports: 막내 ≤ 12세
+      - quote: "가구 기준중위소득 250% 이하인 가정"
+        supports: income_pct ≤ 250
+      - quote: "맞벌이 가정, 취업 한부모가정(조손가족 포함)"
+        supports: 양육공백
+      - quote: "다자녀가정 - 12세 이하 아동이 2명 이상"
+        supports: 다자녀
+    approximations: ["12세 이하 아동 2명 이상 ≈ 자녀 2명 이상이고 막내 12세 이하"]
+    dropped_conditions: ["장애부모 가정", "다문화 가정", "장기입원 등 기타 양육부담"]
+    examples:
+      - {household: {youngest_child_age: 5, income_pct: 150, employment: 취업, spouse_employed: true, single_parent: false, n_kids: 1}, eligible: true, why: "맞벌이"}
+      - {household: {youngest_child_age: 5, income_pct: 150, employment: 취업, spouse_employed: false, single_parent: false, n_kids: 1}, eligible: false, why: "양육공백 없음"}
+
+  - service_id: WLF00000092
+    name: 저소득층 기저귀·조제분유 지원
+    rule:
+      all:
+        - {attr: youngest_child_age, lte: 1}
+        - any:
+            - {attr: income_pct, lte: 50, note: "기초생활수급자·차상위 ≈ 기준중위소득 50%"}
+            - {attr: single_parent, eq: true}
+            - all:
+                - {attr: income_pct, lte: 100}
+                - {attr: n_kids, gte: 2}
+    evidence:
+      - quote: "저소득층 가구의 영아(0~24개월)를 지원합니다."
+        supports: 막내 0~1세
+      - quote: "만 2세 미만의 영아를 둔 기준중위소득 100%이하의 다자녀(2인 이상) 가구"
+        supports: 다자녀 income_pct ≤ 100
+    approximations: ["기초생활보장·차상위 ≈ income_pct ≤ 50", "한부모가족 지원대상 ≈ 한부모"]
+    dropped_conditions: ["장애인 가구", "조제분유: 모유수유 불가 의학적 판단"]
+    examples:
+      - {household: {youngest_child_age: 0, income_pct: 45, single_parent: false, n_kids: 1}, eligible: true}
+      - {household: {youngest_child_age: 0, income_pct: 120, single_parent: false, n_kids: 2}, eligible: false, why: "다자녀지만 100% 초과"}
+
+  - service_id: WLF00003213
+    name: 인플루엔자 국가예방접종 지원사업
+    rule:
+      any:
+        - {attr: age, gte: 65}
+        - {attr: youngest_child_age, lte: 13}
+    evidence:
+      - quote: "65세이상 어르신(1960.12.31.이전 출생자)"
+        supports: age ≥ 65
+      - quote: "생후 6개월~13세 어린이"
+        supports: 막내 ≤ 13세
+    dropped_conditions: ["임신부", "생후 6개월 미만 제외"]
+    examples:
+      - {household: {age: 70}, eligible: true, why: "노인"}
+      - {household: {age: 40, youngest_child_age: 20}, eligible: false, why: "대상 연령 아님"}
+
+  # ── 한부모·청소년 ────────────────────────────────────────────
+  - service_id: WLF00001068
+    name: 한부모가족 아동양육비 지원
+    rule:
+      all:
+        - {attr: single_parent, eq: true}
+        - {attr: income_pct, lte: 65}
+        - {attr: youngest_child_age, lt: 18}
+    evidence:
+      - quote: "지원대상자로 결정된 저소득 한부모가구의 18세 미만의 아동"
+        supports: 한부모, 막내 < 18
+      - quote: "기준 중위소득 65% 이하 한부모 및 조손가족"
+        supports: income_pct ≤ 65
+    dropped_conditions: ["고등학교 재학 시 22세 미만 연장", "추가아동양육비·학용품비 세부 유형"]
+    examples:
+      - {household: {single_parent: true, income_pct: 60, youngest_child_age: 10}, eligible: true}
+      - {household: {single_parent: false, income_pct: 60, youngest_child_age: 10}, eligible: false, why: "한부모 아님"}
+
+  - service_id: WLF00000781
+    name: 여성청소년 생리용품 지원
+    rule:
+      all:
+        - any:
+            - all:
+                - {attr: sex, eq: 여자}
+                - {attr: age, lte: 24}
+            - {attr: youngest_child_age, between: [9, 18], note: "자녀 성별 미관측 — 자녀가 있으면 대상 가능으로 근사"}
+        - any:
+            - {attr: income_pct, lte: 50, note: "기초생활수급자·차상위 ≈ 기준중위소득 50%"}
+            - {attr: single_parent, eq: true}
+    evidence:
+      - quote: "한부모가족 지원대상자 가구에 해당하는 9~24세 여성청소년을 대상으로 지원합니다."
+        supports: 9~24세 여성청소년
+    approximations: ["자녀 성별을 모르므로 9~18세 자녀가 있으면 대상으로 봄 (과대 추정)"]
+    examples:
+      - {household: {sex: 여자, age: 22, income_pct: 40, single_parent: false}, eligible: true, why: "본인이 여성청소년"}
+      - {household: {sex: 남자, age: 45, income_pct: 40, single_parent: false}, eligible: false, why: "대상 청소년 없음"}
+
+  - service_id: WLF00000076
+    name: 스포츠강좌이용권
+    rule:
+      all:
+        - {attr: youngest_child_age, between: [5, 18]}
+        - any:
+            - {attr: income_pct, lte: 50, note: "기초생활수급자·차상위 ≈ 기준중위소득 50%"}
+            - {attr: single_parent, eq: true}
+    evidence:
+      - quote: "아래의 수급자격을 충족하는 만 5∼18세 유․청소년을 대상으로 합니다."
+        supports: 막내 5~18세
+      - quote: "「국민기초생활보장법」에 따른 생계, 의료, 주거, 교육급여 수급가구 및 차상위계층"
+        supports: income_pct ≤ 50
+    dropped_conditions: ["범죄피해가정", "누적 이용기간에 따른 우선순위"]
+    examples:
+      - {household: {youngest_child_age: 10, income_pct: 45, single_parent: false}, eligible: true}
+      - {household: {youngest_child_age: 10, income_pct: 80, single_parent: false}, eligible: false, why: "저소득 아님"}
+
+  - service_id: WLF00003227
+    name: 초.중.고 학생 교육정보화 지원
+    rule:
+      all:
+        - {attr: youngest_child_age, between: [7, 18], note: "초·중·고 재학 ≈ 막내 7~18세"}
+        - any:
+            - {attr: income_pct, lte: 50, note: "기초생활수급자·차상위 ≈ 기준중위소득 50%"}
+            - {attr: single_parent, eq: true}
+    evidence:
+      - quote: "생계급여, 의료급여, 주거급여, 교육급여 수급자, 한부모가족, 차상위계층 등 저소득층 가구의 초·중·고등학생 자녀를 지원합니다."
+        supports: 저소득층 학령기 자녀
+    dropped_conditions: ["시도교육청별 상세 기준", "중복지원 제한"]
+    examples:
+      - {household: {youngest_child_age: 15, income_pct: 80, single_parent: true}, eligible: true, why: "한부모"}
+      - {household: {youngest_child_age: 15, income_pct: 80, single_parent: false}, eligible: false, why: "저소득·한부모 아님"}
+
+  - service_id: WLF00001118
+    name: 고등학교 무상교육
+    rule: {attr: youngest_child_age, between: [16, 18], note: "고등학생 ≈ 막내 16~18세"}
+    evidence:
+      - quote: "고등학교·고등기술학교 및 이에 준하는 각종학교 등에 재학하는 고등학생을 지원합니다."
+        supports: 고등학생 자녀
+    approximations: ["고등학생 ≈ 막내 16~18세 (손위 자녀가 고등학생인 경우는 놓침)"]
+    examples:
+      - {household: {youngest_child_age: 17}, eligible: true}
+      - {household: {youngest_child_age: 15}, eligible: false, why: "고등학생 아님"}
+
+  # ── 청년 ─────────────────────────────────────────────────────
+  - service_id: WLF00004661
+    name: 청년월세 지원사업
+    rule:
+      all:
+        - {attr: age, between: [19, 34]}
+        - {attr: housing_tenure, eq: 월세}
+        - {attr: lives_with_parents, eq: false}
+        - {attr: income_pct, lte: 60}
+    evidence:
+      - quote: "19세~34세 독립거주 무주택 청년 중 청년가구 소득이 기준 중위소득 60% 이하이면서, 원가구 소득이 중위소득 100% 이하인 청년을 지원합니다."
+        supports: 나이·독립거주·무주택·소득
+    approximations: ["무주택 임차 ≈ 월세", "독립거주 ≈ 부모와 비동거"]
+    dropped_conditions: ["원가구 소득 100% 이하", "재산 기준", "공공임대 거주자 제외", "선정 인원 6만명 한도"]
+    examples:
+      - {household: {age: 27, housing_tenure: 월세, lives_with_parents: false, income_pct: 55}, eligible: true}
+      - {household: {age: 27, housing_tenure: 월세, lives_with_parents: true, income_pct: 55}, eligible: false, why: "부모와 동거"}
+      - {household: {age: 35, housing_tenure: 월세, lives_with_parents: false, income_pct: 55}, eligible: false}
+      - {household: {age: 27, housing_tenure: 전세, lives_with_parents: false, income_pct: 55}, eligible: false}
+
+  - service_id: WLF00000060
+    name: 청년내일저축계좌
+    rule:
+      all:
+        - {attr: age, lte: 39}
+        - {attr: employment, eq: 취업}
+        - {attr: income_pct, lte: 50}
+    evidence:
+      - quote: "가입연령 : 신청 당시 만 15세~ 39세"
+        supports: age ≤ 39
+      - quote: "근로·사업소득 : 근로,사업소득이 월10만원 이상 발생"
+        supports: 취업
+      - quote: "가구소득 : 소득인정액 기준 중위소득 50% 이하"
+        supports: income_pct ≤ 50
+    examples:
+      - {household: {age: 30, employment: 취업, income_pct: 45}, eligible: true}
+      - {household: {age: 41, employment: 취업, income_pct: 45}, eligible: false, why: "39세 초과"}
+
+  - service_id: WLF00006266
+    name: 청년미래적금
+    rule:
+      all:
+        - {attr: age, between: [19, 34]}
+        - {attr: employment, eq: 취업}
+        - {attr: income_pct, lte: 200}
+    evidence:
+      - quote: "만 19세 ~ 34세 이하인 청년"
+        supports: 나이
+      - quote: "가구 중위소득 200% 이하인 자"
+        supports: income_pct ≤ 200
+    approximations: ["개인소득 7,500만원 이하 요건은 취업으로 근사"]
+    dropped_conditions: ["병역이행기간 연령 추가 인정", "금융소득종합과세 제외", "소상공인 매출 기준"]
+    examples:
+      - {household: {age: 28, employment: 취업, income_pct: 180}, eligible: true}
+      - {household: {age: 28, employment: 취업, income_pct: 210}, eligible: false, why: "200% 초과"}
+
+  # ── 고용 ─────────────────────────────────────────────────────
+  - service_id: WLF00003245
+    name: 국민취업지원제도
+    rule:
+      all:
+        - {attr: employment, eq: 미취업}
+        - {attr: age, lte: 69}
+        - any:
+            - {attr: income_pct, lte: 100}
+            - {attr: age, lte: 34}
+    evidence:
+      - quote: "15~69세 구직자 중 중위소득 60% 이하"
+        supports: 나이·구직자
+      - quote: "Ⅰ유형에 해당되지 않는 기준 중위소득 100% 이하인 사람※ 15~34세 청년은 소득요건 없음"
+        supports: Ⅱ유형 income_pct ≤ 100, 청년 예외
+    approximations: ["구직자 ≈ 미취업", "Ⅰ·Ⅱ유형 합집합"]
+    dropped_conditions: ["재산 4억(청년 5억) 이하"]
+    examples:
+      - {household: {employment: 미취업, age: 50, income_pct: 90}, eligible: true}
+      - {household: {employment: 미취업, age: 50, income_pct: 130}, eligible: false, why: "100% 초과"}
+      - {household: {employment: 미취업, age: 30, income_pct: 300}, eligible: true, why: "청년은 소득요건 없음"}
+
+  - service_id: WLF00001148
+    name: 근로·자녀장려금
+    rule:
+      all:
+        - {attr: employment, eq: 취업}
+        - any:
+            - all:  # 단독가구: 연 2,200만원 미만
+                - {attr: spouse, eq: false}
+                - {attr: n_kids, eq: 0}
+                - {attr: monthly_income, lt: 1833334, note: "연 2,200만원 ÷ 12"}
+            - all:  # 홑벌이가구: 연 3,200만원 미만
+                - {attr: spouse_employed, eq: false}
+                - any:
+                    - {attr: spouse, eq: true}
+                    - {attr: n_kids, gte: 1}
+                - {attr: monthly_income, lt: 2666667, note: "연 3,200만원 ÷ 12"}
+            - all:  # 맞벌이가구: 연 4,400만원 미만
+                - {attr: spouse_employed, eq: true}
+                - {attr: monthly_income, lt: 3666667, note: "연 4,400만원 ÷ 12"}
+    evidence:
+      - quote: "근로소득 또는 사업소득 또는 종교인소득이 있는 거주자"
+        supports: 취업
+      - quote: "단독가구: 2,200만원, 홑벌이가구 : 3,200만원, 맞벌이가구 : 4,400만원 미만"
+        supports: 가구 유형별 총소득 기준
+    approximations: ["부부합산 총소득 ≈ 가구 월소득 × 12", "부양자녀 ≈ 동거 자녀"]
+    dropped_conditions: ["재산 합계 2.4억원 미만", "자녀장려금 기준(원문 절단으로 미반영)", "부양부모(70세 이상)"]
+    examples:
+      - {household: {employment: 취업, spouse: false, spouse_employed: false, n_kids: 0, monthly_income: 1500000}, eligible: true, why: "단독"}
+      - {household: {employment: 취업, spouse: false, spouse_employed: false, n_kids: 0, monthly_income: 2000000}, eligible: false, why: "단독 기준 초과"}
+      - {household: {employment: 취업, spouse: true, spouse_employed: false, n_kids: 0, monthly_income: 2000000}, eligible: true, why: "홑벌이"}
+      - {household: {employment: 취업, spouse: true, spouse_employed: true, n_kids: 1, monthly_income: 3500000}, eligible: true, why: "맞벌이"}
+      - {household: {employment: 미취업, spouse: false, spouse_employed: false, n_kids: 0, monthly_income: 500000}, eligible: false, why: "근로소득 없음"}
+
+  # ── 에너지·생활 ──────────────────────────────────────────────
+  - service_id: WLF00000072
+    name: 에너지바우처
+    rule:
+      all:
+        - {attr: income_pct, lte: 50, note: "생계·의료·주거·교육급여 중 하나 ≈ 교육급여 기준 50%"}
+        - any:
+            - {attr: age, gte: 65, note: "1961.12.31. 이전 출생 = 2026년 기준 만 65세 이상"}
+            - {attr: youngest_child_age, lte: 7}
+            - {attr: single_parent, eq: true}
+            - all:
+                - {attr: n_kids, gte: 2}
+                - {attr: youngest_child_age, lt: 19}
+    evidence:
+      - quote: "「국민기초생활보장법」에 따른 생계, 의료, 주거, 교육 급여 중 하나 이상의 급여를 받는 자"
+        supports: 수급자
+      - quote: "(노인) 주민등록기준 1961. 12. 31. 이전 출생자"
+        supports: age ≥ 65
+      - quote: "7세 이하의 취학 전 아동"
+        supports: 막내 ≤ 7세
+      - quote: "19세 미만 자녀를 2명 이상 포함된 세대"
+        supports: 다자녀
+    dropped_conditions: ["장애인", "임산부", "중증·희귀·난치질환자", "소년소녀가정", "연탄전환 에너지바우처"]
+    examples:
+      - {household: {income_pct: 40, age: 70, single_parent: false, n_kids: 0}, eligible: true, why: "노인"}
+      - {household: {income_pct: 40, age: 40, single_parent: false, n_kids: 0}, eligible: false, why: "세대원 특성 없음"}
+
+  - service_id: WLF00000055
+    name: 통합문화이용권
+    rule: {attr: income_pct, lte: 50, note: "기초생활수급자·차상위 ≈ 기준중위소득 50%"}
+    evidence:
+      - quote: "6세 이상(2020.12.31. 이전 출생자)의 기초생활수급자 및 차상위계층을 지원합니다."
+        supports: 수급자·차상위
+    approximations: ["기초생활수급자·차상위 ≈ income_pct ≤ 50"]
+    examples:
+      - {household: {income_pct: 50}, eligible: true}
+      - {household: {income_pct: 51}, eligible: false}
+
+  - service_id: WLF00004638
+    name: 가스요금할인
+    rule:
+      any:
+        - {attr: income_pct, lte: 50}
+        - {attr: n_kids, gte: 3}
+    evidence:
+      - quote: "차상위계층(중위소득 50%이하)"
+        supports: income_pct ≤ 50
+      - quote: "자녀가 3명 이상이거나 손자녀가 3명 이상인 가구"
+        supports: 다자녀 (n_kids는 손자녀 포함)
+    dropped_conditions: ["중증장애인", "국가유공자·5.18 유공자", "독립유공자", "사회복지시설"]
+    examples:
+      - {household: {income_pct: 80, n_kids: 3}, eligible: true, why: "다자녀"}
+      - {household: {income_pct: 80, n_kids: 2}, eligible: false}
+
+  - service_id: WLF00004639
+    name: 전기요금 복지할인
+    rule:
+      any:
+        - {attr: income_pct, lte: 50}
+        - {attr: household_size, gte: 5}
+        - {attr: n_kids, gte: 3}
+    evidence:
+      - quote: "가구원수가 5인 이상인 가구, 가구원 중 자녀가 3인 이상인 가구"
+        supports: 대가족·다자녀
+    approximations: ["차상위계층 세부 유형 ≈ income_pct ≤ 50"]
+    dropped_conditions: ["1~3급 장애인", "상이유공자", "독립유공자"]
+    examples:
+      - {household: {income_pct: 80, household_size: 5, n_kids: 1}, eligible: true, why: "5인 이상"}
+      - {household: {income_pct: 80, household_size: 4, n_kids: 2}, eligible: false}
+
+  # ── 주거 금융 ────────────────────────────────────────────────
+  - service_id: WLF00003222
+    name: 버팀목전세자금대출
+    rule:
+      all:
+        - {attr: housing_tenure, ne: 자가}
+        - {attr: lives_with_parents, eq: false, note: "세대주 ≈ 부모와 비동거"}
+        - any:
+            - {attr: monthly_income, lte: 4166667, note: "연 5천만원 ÷ 12"}
+            - all:
+                - {attr: n_kids, gte: 2}
+                - {attr: monthly_income, lte: 5000000, note: "연 6천만원 ÷ 12"}
+    evidence:
+      - quote: "부부합산 연소득 5천만원 이하(2자녀이상 가구 연소득 6천만원"
+        supports: 소득 기준
+      - quote: "무주택 세대주"
+        supports: 무주택·세대주
+    approximations: ["무주택 ≈ 자가 아님", "부부합산 연소득 ≈ 가구 월소득 × 12"]
+    dropped_conditions: ["순자산 3.45억원 이하", "신혼·출산가구 소득 특례"]
+    examples:
+      - {household: {housing_tenure: 전세, lives_with_parents: false, monthly_income: 4000000, n_kids: 0}, eligible: true}
+      - {household: {housing_tenure: 자가, lives_with_parents: false, monthly_income: 3000000, n_kids: 0}, eligible: false, why: "유주택"}
+
+  - service_id: WLF00003271
+    name: 내집마련 디딤돌 대출
+    rule:
+      all:
+        - {attr: housing_tenure, ne: 자가}
+        - {attr: lives_with_parents, eq: false, note: "세대주 ≈ 부모와 비동거"}
+        - any:
+            - {attr: monthly_income, lte: 5000000, note: "연 6천만원 ÷ 12"}
+            - all:
+                - {attr: n_kids, gte: 2}
+                - {attr: monthly_income, lte: 5833334, note: "연 7천만원 ÷ 12"}
+    evidence:
+      - quote: "부부합산 연소득 6천만원 이하(생애최초 주택구입자, 2자녀이상 가구는 연소득 7천만원"
+        supports: 소득 기준
+      - quote: "무주택 세대주를 대상으로 합니다."
+        supports: 무주택·세대주
+    approximations: ["무주택 ≈ 자가 아님", "부부합산 연소득 ≈ 가구 월소득 × 12"]
+    dropped_conditions: ["순자산 5.11억원 이하", "생애최초·신혼·출산가구 특례"]
+    examples:
+      - {household: {housing_tenure: 월세, lives_with_parents: false, monthly_income: 5500000, n_kids: 2}, eligible: true, why: "2자녀 소득 특례"}
+      - {household: {housing_tenure: 월세, lives_with_parents: false, monthly_income: 5500000, n_kids: 1}, eligible: false, why: "소득 기준 초과"}
+
+  - service_id: WLF00001063
+    name: 주거안정 월세대출
+    rule:
+      all:
+        - {attr: housing_tenure, eq: 월세}
+        - {attr: lives_with_parents, eq: false, note: "세대주 ≈ 부모와 비동거"}
+        - {attr: monthly_income, lte: 4166667, note: "연 5천만원 ÷ 12"}
+    evidence:
+      - quote: "부부합산 순자산 3.45억원 이하 무주택 세대주"
+        supports: 무주택 세대주
+      - quote: "부부합산 연소득 5천만원 이하"
+        supports: 일반형 소득 기준
+    dropped_conditions: ["순자산 3.45억원", "우대형 대상", "보증금 1억·월세 60만원·면적 기준"]
+    examples:
+      - {household: {housing_tenure: 월세, lives_with_parents: false, monthly_income: 3000000}, eligible: true}
+      - {household: {housing_tenure: 월세, lives_with_parents: true, monthly_income: 3000000}, eligible: false, why: "세대주 아님"}
+
+  # ── 제외 ─────────────────────────────────────────────────────
+  - service_id: WLF00005856
+    name: 양육비 선지급
+    status: excluded
+    exclude_reason: "핵심 조건인 양육비 미지급 채권 보유 여부를 관측할 수 없다"
+
+  - service_id: WLF00003244
+    name: 국민임대주택공급
+    status: excluded
+    exclude_reason: "도시근로자 월평균소득 기준이 면적별로 달라 단일 규칙으로 표현할 수 없다"

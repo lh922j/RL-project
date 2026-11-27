@@ -23,6 +23,8 @@ PRIORS_PATH = Path("configs/augment_priors.yaml")
 PERSONA_DIR = Path("data/raw/personas")
 OUT_PATH = Path("data/households/pool.parquet")
 REFERENCE_YEAR = 2026  # 기준중위소득·선정기준 기준연도
+# 본인이 부모(또는 조부모)와 동거하는 family_type — 청년 "독립거주" 판정용
+PARENT_PATTERN = r"부모|어머니|아버지|부 또는 모|조부|조모"
 
 PERSONA_COLUMNS = ["uuid", "sex", "age", "marital_status", "family_type", "housing_type",
                    "education_level", "occupation", "province", "district",
@@ -131,9 +133,11 @@ def augment(df: pd.DataFrame, priors: dict, rng: np.random.Generator) -> pd.Data
         spouse_employed=spouse_employed,
         n_children=n_children,
         n_grandchildren=n_grandchildren,
+        n_kids=n_children + n_grandchildren,
         n_others=others,
         household_size=household_size,
         single_parent=comp["single_parent"].fillna(False).to_numpy(dtype=bool),
+        lives_with_parents=df["family_type"].str.contains(PARENT_PATTERN).to_numpy(),
         youngest_child_age=youngest,
         employment=np.where(employed, "취업", "미취업"),
         housing_tenure=tenure,

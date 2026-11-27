@@ -1,0 +1,21 @@
+# 답변 라벨 골든셋 프로토콜 — 사람 판정 결과를 보기 전(2026-11-23)에 고정한다.
+version: 1
+fixed_at: "2026-11-23"
+sample:
+  full_answers_per_cell: 4      # LLM 생성 답변: 속성 9 × 유형 4 칸
+  slot_answers_per_cell: 2      # 코드 렌더링 답변: 속성 3 × 유형 4 칸 (문장 정합성 점검용)
+  seed: 20261123
+blinding:
+  hidden_fields: [type, true_value, stated_kind, stated_value, parser_outputs]
+  per_annotator_shuffle: true
+annotators:
+  min_humans: 2
+  llm_draft_used_in_conclusions: false   # golden/llm_draft_labels.yaml은 참고용
+agreement:
+  measure: cohen_kappa              # "값이 정해지는가(예/아니오)"에 대한 일치도
+  min_kappa: 0.6                    # 미만이면 골든셋을 결론에 쓰지 않는다
+  value_agreement_reported: true    # 둘 다 "정해진다"고 본 문항의 값 일치율도 보고
+adjudication: "두 판정자가 다르면 제3 판정자가 결정. 제3 판정자가 없으면 해당 문항은 제외"
+uses:
+  - "생성 라벨의 유효율 (유형별)"
+  - "해석기 정확도 재측정 — 보조 분석으로만 보고, go/no-go 판정은 바꾸지 않는다"

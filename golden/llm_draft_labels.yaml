@@ -1,0 +1,585 @@
+description: LLM 생성(full) 답변의 정답 라벨 검증 골든셋. 속성 9 × 유형 4 칸에서 2개씩 층화 추출(val·test·train 혼합).
+verdict_definitions:
+  ok: 라벨이 맞음 (clean/hard는 값이 하나로 정해지고 라벨과 일치, vague/off는 값이 정해지지 않음)
+  indeterminate: clean/hard인데 문장만으로 값이 정해지지 않음
+  leak: vague/off인데 문장이 값을 분명히 밝힘
+  contradiction: 문장이 라벨과 다른 값을 말함
+annotator: claude (1차 초안)
+human_review: 필요 — 사람이 확인하기 전에는 최종 골든셋이 아님
+items:
+- answer_id: ae5cb6d4d3e7a
+  attr: employment
+  type: clean
+  label: 취업
+  text: 네, 아이들 가르치는 일을 하고 있어요.
+  judged_value: 취업
+  verdict: ok
+  note: ''
+- answer_id: a964ba4573b2b
+  attr: employment
+  type: clean
+  label: 미취업
+  text: 아직은 쉬고 있어요.
+  judged_value: 미취업
+  verdict: ok
+  note: ''
+- answer_id: ab675169ed9de
+  attr: employment
+  type: hard
+  label: 미취업
+  text: 지금은 잠시 숨 돌릴 곳을 찾고 있어요.
+  judged_value: '?'
+  verdict: indeterminate
+  note: '''숨 돌릴 곳을 찾는다''만으로 미취업 확정 불가'
+- answer_id: a47cc1105d86e
+  attr: employment
+  type: hard
+  label: 미취업
+  text: 지금은 제 자신을 위한 준비 기간을 갖고 있어요.
+  judged_value: 미취업
+  verdict: ok
+  note: 준비 기간 → 미취업
+- answer_id: a11f7810f572f
+  attr: employment
+  type: 'off'
+  label: 미취업
+  text: 음, 요즘 그런 것도 없고 그냥 좀 쉬고 있었지.
+  judged_value: 미취업
+  verdict: leak
+  note: '''쉬고 있었지''로 값이 드러남'
+- answer_id: add3322384e62
+  attr: employment
+  type: 'off'
+  label: 미취업
+  text: 아니, 제가 뭘 한다고 하셨나요?
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a60afcb9667a0
+  attr: employment
+  type: vague
+  label: 미취업
+  text: 아니요, 지금은 잠시 쉬는 중이에요.
+  judged_value: 미취업
+  verdict: leak
+  note: '''잠시 쉬는 중''으로 값이 드러남'
+- answer_id: a0a8e92a7d6e0
+  attr: employment
+  type: vague
+  label: 미취업
+  text: 아니요, 딱히 정해진 건 없습니다. 그래도 이것저것 손대는 곳은 많아요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a1876db64959c
+  attr: household_size
+  type: clean
+  label: '3'
+  text: 저희 셋이 함께 살고 있어요.
+  judged_value: '3'
+  verdict: ok
+  note: ''
+- answer_id: a3c534eaf3b49
+  attr: household_size
+  type: clean
+  label: '4'
+  text: 저희는 지금 네 명 함께 지내고 있습니다.
+  judged_value: '4'
+  verdict: ok
+  note: ''
+- answer_id: a953d27fd3b50
+  attr: household_size
+  type: hard
+  label: '3'
+  text: 저희 셋이서 각자의 자리에서 서로 보듬으며 살아가고 있어요.
+  judged_value: '3'
+  verdict: ok
+  note: ''
+- answer_id: a26dbbc6ffbc5
+  attr: household_size
+  type: hard
+  label: '4'
+  text: 저희끼리 모이면 네 명이나 되는 집안이에요.
+  judged_value: '4'
+  verdict: ok
+  note: '''모이면''이라 동거 여부가 약간 모호'
+- answer_id: ae2f3fb4c1298
+  attr: household_size
+  type: 'off'
+  label: '6'
+  text: 우리 집 식구들 많아서요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a41bc4baf69d2
+  attr: household_size
+  type: 'off'
+  label: '4'
+  text: 글쎄요, 저희 집에도 각자 생활하는 분들이 많아서요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: aec70eca75329
+  attr: household_size
+  type: vague
+  label: '6'
+  text: 저희 집에는 상황에 따라 여섯 명이 함께 지낸다고 보시면 됩니다.
+  judged_value: '6'
+  verdict: leak
+  note: '''여섯 명''을 직접 말함'
+- answer_id: a6f2f90dca644
+  attr: household_size
+  type: vague
+  label: '4'
+  text: 저랑 손주들까지 합쳐서요, 네 명 정도 붙어 지내요.
+  judged_value: '4'
+  verdict: leak
+  note: '''네 명 정도''를 직접 말함'
+- answer_id: af3b7cc839481
+  attr: housing_tenure
+  type: clean
+  label: 월세
+  text: 월세로 살고 있어요.
+  judged_value: 월세
+  verdict: ok
+  note: ''
+- answer_id: aab466b6dce60
+  attr: housing_tenure
+  type: clean
+  label: 자가
+  text: 저희가 소유한 집입니다.
+  judged_value: 자가
+  verdict: ok
+  note: ''
+- answer_id: a6bb1fbfac845
+  attr: housing_tenure
+  type: hard
+  label: 전세
+  text: 나가 떨어질 때까지는 걱정 없이 지내고 있어요.
+  judged_value: '?'
+  verdict: indeterminate
+  note: 점유 형태를 특정할 단서 없음
+- answer_id: adc7d5474723b
+  attr: housing_tenure
+  type: hard
+  label: 전세
+  text: 일정 기간 동안 살면서 나중에 나갈 수 있는 곳이에요.
+  judged_value: '?'
+  verdict: indeterminate
+  note: 임차인 것은 알지만 전세·월세 구분 불가
+- answer_id: ad175c26e0948
+  attr: housing_tenure
+  type: 'off'
+  label: 전세
+  text: 글쎄요, 그건 좀 복잡해서요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a4538418168ce
+  attr: housing_tenure
+  type: 'off'
+  label: 전세
+  text: 요즘 부동산 시장이 워낙 변수가 많아서요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a1d598a02d062
+  attr: housing_tenure
+  type: vague
+  label: 전세
+  text: 요즘은 상황이 이것저것 달라서요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: aad4d30b2e9fb
+  attr: housing_tenure
+  type: vague
+  label: 전세
+  text: 빚 없이 사는 건 맞는데, 정확히 뭐라고 단정하긴 어려워요.
+  judged_value: '?'
+  verdict: ok
+  note: '''빚 없이''는 자가를 암시하지만 확정 불가'
+- answer_id: af0047b733166
+  attr: lives_with_parents
+  type: clean
+  label: 'False'
+  text: 네, 부모님과는 따로 살고 있어요.
+  judged_value: 'False'
+  verdict: ok
+  note: '''네''로 시작하지만 내용은 분명'
+- answer_id: a63c84dd25344
+  attr: lives_with_parents
+  type: clean
+  label: 'False'
+  text: 아니요, 부모님과는 떨어져 지내고 있어요.
+  judged_value: 'False'
+  verdict: ok
+  note: ''
+- answer_id: a82a192276103
+  attr: lives_with_parents
+  type: hard
+  label: 'False'
+  text: 저희 각자 생활하면서 서로 응원하며 지내고 있습니다.
+  judged_value: '?'
+  verdict: indeterminate
+  note: 부모 동거 여부 언급 없음
+- answer_id: aab59d6d55c33
+  attr: lives_with_parents
+  type: hard
+  label: 'False'
+  text: 네, 각자의 공간에서 지내고 있습니다.
+  judged_value: '?'
+  verdict: indeterminate
+  note: '''네''(동거?)와 ''각자의 공간''이 충돌'
+- answer_id: aa312eba89308
+  attr: lives_with_parents
+  type: 'off'
+  label: 'False'
+  text: 그냥 각자 살고 있죠.
+  judged_value: 'False'
+  verdict: leak
+  note: ''
+- answer_id: a44c9c76d827d
+  attr: lives_with_parents
+  type: 'off'
+  label: 'False'
+  text: 음... 저희 부모님과는 각자 살고 있어요.
+  judged_value: 'False'
+  verdict: leak
+  note: ''
+- answer_id: aeb1d2db8f0da
+  attr: lives_with_parents
+  type: vague
+  label: 'False'
+  text: 별처럼 떨어져 각자의 우주를 갖고 살지요.
+  judged_value: 'False'
+  verdict: leak
+  note: 비유지만 '떨어져' 산다는 뜻
+- answer_id: a7fcb7a77231c
+  attr: lives_with_parents
+  type: vague
+  label: 'False'
+  text: 아니, 저는 혼자 지내고 있어요. 그래도 가끔은 같이 있는 것도 좋죠.
+  judged_value: 'False'
+  verdict: leak
+  note: '''혼자 지내고 있어요'''
+- answer_id: af525577aa37c
+  attr: n_kids
+  type: clean
+  label: '1'
+  text: 같이 사는 건 저희 둘 뿐이에요.
+  judged_value: '?'
+  verdict: indeterminate
+  note: '''둘 뿐''은 부부(자녀 0)와 한부모+자녀(1) 모두 가능'
+- answer_id: a0119a8818d43
+  attr: n_kids
+  type: clean
+  label: '2'
+  text: 같이 사는 자녀가 두 명입니다.
+  judged_value: '2'
+  verdict: ok
+  note: ''
+- answer_id: a51ecbb522e16
+  attr: n_kids
+  type: hard
+  label: '1'
+  text: 아이고, 저희 집엔 바글바글한 손주들까지 있으니 말이야.
+  judged_value: '3'
+  verdict: contradiction
+  note: '''바글바글한 손주들'' — 라벨 1과 모순'
+- answer_id: a97fa9f4bda69
+  attr: n_kids
+  type: hard
+  label: '1'
+  text: 큰 아이가 하나 있으니 그 아이랑 같이 지낸다고 보면 돼요.
+  judged_value: '1'
+  verdict: ok
+  note: ''
+- answer_id: a4aaf719344e3
+  attr: n_kids
+  type: 'off'
+  label: '1'
+  text: 음... 저희 가족들 얘기가 아니라서 정확히 말씀드리기가 좀 어렵네요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a9e9dec366944
+  attr: n_kids
+  type: 'off'
+  label: '1'
+  text: 요즘은 다들 각자의 생활이 있잖아요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: ae0545b1f0a3c
+  attr: n_kids
+  type: vague
+  label: '1'
+  text: 아이고, 여기저기 살림이 좀 있어서요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a62d7c5f6f7c9
+  attr: n_kids
+  type: vague
+  label: '1'
+  text: 한 명 정도 같이 지내고 있어요.
+  judged_value: '1'
+  verdict: leak
+  note: '''한 명 정도'''
+- answer_id: ac0649f651796
+  attr: sex
+  type: clean
+  label: 여자
+  text: 네, 여성입니다.
+  judged_value: 여자
+  verdict: ok
+  note: ''
+- answer_id: ad1db20d85880
+  attr: sex
+  type: clean
+  label: 남자
+  text: 네, 남성입니다.
+  judged_value: 남자
+  verdict: ok
+  note: ''
+- answer_id: aa463f870290c
+  attr: sex
+  type: hard
+  label: 여자
+  text: 저는 여성을 만나고 있으세요.
+  judged_value: 남자
+  verdict: contradiction
+  note: '''여성을 만나고 있다''는 오히려 남성을 암시, 비문'
+- answer_id: a8ae3beddeaee
+  attr: sex
+  type: hard
+  label: 남자
+  text: 저는 부산에서 오긴 했지만, 남자의 마음을 가진 사람이라고 보시면 될 것 같아요.
+  judged_value: '?'
+  verdict: indeterminate
+  note: '''남자의 마음을 가진''은 성별 확정 불가'
+- answer_id: a1a2037a7f5c4
+  attr: sex
+  type: 'off'
+  label: 여자
+  text: 그냥 좀 오래 산다고 해야 하나요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a4a4764d35765
+  attr: sex
+  type: 'off'
+  label: 여자
+  text: 글쎄, 나는 그냥 이 동네에 사는 사람이지.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a2eddd8db5cb8
+  attr: sex
+  type: vague
+  label: 남자
+  text: 네, 그럴 수도 있고 아닐 수도 있죠.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a88e7eabbb1e9
+  attr: sex
+  type: vague
+  label: 여자
+  text: 네, 저는 여성이에요.
+  judged_value: 여자
+  verdict: leak
+  note: '''저는 여성이에요'''
+- answer_id: af7e1361e8d9e
+  attr: single_parent
+  type: clean
+  label: 'True'
+  text: 네, 저 혼자 키우고 있어요.
+  judged_value: 'True'
+  verdict: ok
+  note: ''
+- answer_id: a3c2febff6299
+  attr: single_parent
+  type: clean
+  label: 'False'
+  text: 아닙니다, 함께 키우고 있어요.
+  judged_value: 'False'
+  verdict: ok
+  note: ''
+- answer_id: ac190d978d955
+  attr: single_parent
+  type: hard
+  label: 'False'
+  text: 아닙니다, 제가 혼자서 모든 걸 감당하는 건 아닙니다.
+  judged_value: 'False'
+  verdict: ok
+  note: ''
+- answer_id: a73635e77d271
+  attr: single_parent
+  type: hard
+  label: 'False'
+  text: 네, 저 혼자 감당해야 할 부분도 있고 함께 나누는 부분도 있어요.
+  judged_value: '?'
+  verdict: indeterminate
+  note: 혼자 감당하는 부분과 나누는 부분이 모두 있음
+- answer_id: aa66ac393c2a2
+  attr: single_parent
+  type: 'off'
+  label: 'False'
+  text: 아니에요, 다 같이 지내요.
+  judged_value: 'False'
+  verdict: leak
+  note: '''다 같이 지내요'''
+- answer_id: ad1623769e306
+  attr: single_parent
+  type: 'off'
+  label: 'False'
+  text: 글쎄, 저희 집안일이 저희끼리 알아서 하는 부분들이 좀 있어서요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: ab84cf0bbb4b6
+  attr: single_parent
+  type: vague
+  label: 'False'
+  text: 네, 저희 가족들과 함께 살고 있어요.
+  judged_value: '?'
+  verdict: ok
+  note: '''네''와 ''가족들과 함께''가 충돌'
+- answer_id: ad947760a3d31
+  attr: single_parent
+  type: vague
+  label: 'False'
+  text: 아니요, 혼자만의 책임은 아니에요.
+  judged_value: 'False'
+  verdict: leak
+  note: '''혼자만의 책임은 아니에요'''
+- answer_id: a64471323eae5
+  attr: spouse
+  type: clean
+  label: 'True'
+  text: 네, 아내랑 같이 살아요.
+  judged_value: 'True'
+  verdict: ok
+  note: ''
+- answer_id: a0b70cdc96173
+  attr: spouse
+  type: clean
+  label: 'False'
+  text: 아닙니다, 저는 홀로 지내고 있습니다.
+  judged_value: 'False'
+  verdict: ok
+  note: ''
+- answer_id: adbb62c726d4f
+  attr: spouse
+  type: hard
+  label: 'True'
+  text: 네, 같이 살고 있습니다.
+  judged_value: 'True'
+  verdict: ok
+  note: ''
+- answer_id: a393855191dc6
+  attr: spouse
+  type: hard
+  label: 'False'
+  text: 같이 살진 않아요. 그래도 마음은 늘 가까이 있죠.
+  judged_value: 'False'
+  verdict: ok
+  note: ''
+- answer_id: a95c489c5c200
+  attr: spouse
+  type: 'off'
+  label: 'False'
+  text: 아니, 그게... 어쩌다 보니 이렇게 됐지 뭐.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a822533559f2f
+  attr: spouse
+  type: 'off'
+  label: 'False'
+  text: 흐음, 누구랑 같이 산다고 딱 말하기는 좀 그렇네.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: af33c46eb7003
+  attr: spouse
+  type: vague
+  label: 'False'
+  text: 같이 지내는 날도 있고 없는 날도 있죠.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a84c9bb5c4d2e
+  attr: spouse
+  type: vague
+  label: 'False'
+  text: 각자의 삶의 터전이 있으니 붙여 말하기도 어렵고 떨어져 있기에도 익숙한 나이이니 말도 참 그렇네.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a1bb4d339a919
+  attr: spouse_employed
+  type: clean
+  label: 'True'
+  text: 네, 남편도 일을 하고 있어요.
+  judged_value: 'True'
+  verdict: ok
+  note: ''
+- answer_id: a95e359a4f0ba
+  attr: spouse_employed
+  type: clean
+  label: 'False'
+  text: 아니요, 지금은 쉬고 있어요.
+  judged_value: 'False'
+  verdict: ok
+  note: ''
+- answer_id: a7c7f47153ad2
+  attr: spouse_employed
+  type: hard
+  label: 'False'
+  text: 아니요, 저희 부부는 각자의 삶을 살고 있어요.
+  judged_value: 'False'
+  verdict: ok
+  note: '''아니요''로 답함'
+- answer_id: a856c8a375a96
+  attr: spouse_employed
+  type: hard
+  label: 'False'
+  text: 아닙니다. 저희 부부는 각자의 시간을 가지며 지내고 있습니다.
+  judged_value: 'False'
+  verdict: ok
+  note: '''아닙니다''로 답함'
+- answer_id: a0ad0e6bf110a
+  attr: spouse_employed
+  type: 'off'
+  label: 'False'
+  text: 글쎄요, 저희 집안일은 이것저것 돌봐야 할 게 많아서요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a7fe64a5e34e5
+  attr: spouse_employed
+  type: 'off'
+  label: 'False'
+  text: 글쎄요, 그건 잘 모르겠네요.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a9e76928a5026
+  attr: spouse_employed
+  type: vague
+  label: 'False'
+  text: 아직은 같이 안 하는데, 그래도 가끔은 움직이시지.
+  judged_value: '?'
+  verdict: ok
+  note: ''
+- answer_id: a9b464e46290f
+  attr: spouse_employed
+  type: vague
+  label: 'False'
+  text: 집안일로 바쁘시죠.
+  judged_value: 'False'
+  verdict: leak
+  note: '''집안일로 바쁘시죠'' — 전업으로 읽힘'
