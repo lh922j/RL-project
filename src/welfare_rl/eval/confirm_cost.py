@@ -134,24 +134,52 @@ def evaluate(level: float) -> None:
 LABELS = {"rl_wins": "RL 우세", "rule_wins": "규칙 우세", "unclear": "우열 불명"}
 
 
+def convergence(level: float, tolerance: float) -> dict:
+    """수준별 5 seed 평균 val 보상의 150k → 200k 스텝 변화. tolerance보다 크게 오르면 미수렴 가능."""
+    by_step: dict[int, list[float]] = {150_000: [], 200_000: []}
+    for i in range(len(RL_RUNS)):
+        with (RUNS / f"cc{level}_s{i}" / "log.jsonl").open() as f:
+            for row in map(json.loads, f):
+                if row["step"] in by_step:
+                    by_step[row["step"]].append(row["val"]["return"])
+    delta = float(np.mean(by_step[200_000]) - np.mean(by_step[150_000]))
+    return {"delta": delta, "flag": delta > tolerance}
+
+
 def report() -> None:
     sp = spec()
     realistic, stress = sp["levels"]["realistic"], sp["levels"]["stress"]
     res = {lv: json.loads((OUT / f"result_{lv}.json").read_text()) for lv in realistic + stress}
     labels = [res[lv]["verdict"]["label"] for lv in realistic]
+    order = realistic + stress
+    conv = {lv: convergence(lv, sp["amendment"]["convergence"]["tolerance"]) for lv in order}
+    untuned = "RL은 수준별로 재튜닝하지 않은 조건이다 (0.04에서 정한 하이퍼파라미터, 20만 스텝)"
+
+    def supported(lv: float) -> bool:  # 인접 수준에서 차이가 같은 방향인가
+        i = order.index(lv)
+        return any(res[order[j]]["gap"] > 0 for j in (i - 1, i + 1) if 0 <= j < len(order))
+
     wins = [lv for lv in realistic if res[lv]["verdict"]["label"] == "rl_wins"]
-    if wins:
-        overall = (f"재확인 비용이 {', '.join(map(str, wins))}일 때 RL이 튜닝한 규칙보다 높았다 "
-                   "(val 탐색, 이 틀 집합)")
+    backed = [lv for lv in wins if supported(lv)]
+    if backed:
+        overall = (f"재확인 비용 {', '.join(map(str, backed))}에서 RL이 튜닝한 규칙보다 높았고, "
+                   "인접 수준에서도 차이가 같은 방향이었다")
+    elif wins:
+        overall = (f"재확인 비용 {', '.join(map(str, wins))}에서만 RL이 높았다 — 인접 수준의 차이가 "
+                   "같은 방향이 아니어서 고립된 한 점, 탐색적 신호로만 읽는다")
     elif all(x == "rule_wins" for x in labels):
-        overall = "재확인 비용을 바꿔도 튜닝한 규칙으로 충분했다 (val 탐색, 이 틀 집합)"
+        overall = f"재확인 비용을 바꿔도 튜닝한 규칙으로 충분했다 — 단, {untuned}"
     else:
-        overall = "수준에 따라 우열이 갈리거나 불명 (val 탐색, 이 틀 집합)"
+        overall = f"수준에 따라 우열이 갈리거나 불명 — {untuned}"
+    flagged = [str(lv) for lv in realistic if conv[lv]["flag"]]
+    if flagged:
+        overall += f". 수준 {', '.join(flagged)}은(는) RL 학습이 20만 스텝에서 수렴하지 않았을 수 있다"
+    overall += " (val 탐색, 이 틀 집합)"
     lines = ["# 재확인 비용 실험 (자동 생성 — val 탐색, test 미사용)", "",
              "규칙: `configs/posthoc.yaml` [confirm_cost_experiment] (실행 전 커밋).", "",
              f"**전체 판정: {overall}**", "", f"사전 예측: {sp['prediction']}", "",
-             "| 재확인 비용 | 이탈 확률 환산 | 튜닝한 규칙 | 규칙 보상 | RL 보상 (5 seed) | 차이 [가구 bootstrap] | 틀별 (우세/동률/열세) | 판정 |",
-             "|---|---|---|---|---|---|---|---|"]
+             "| 재확인 비용 | 이탈 확률 환산 | 튜닝한 규칙 | 규칙 보상 | RL 보상 (5 seed) | 차이 [가구 bootstrap] | 틀별 (우세/동률/열세) | 판정 | RL 수렴 (150k→200k) |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for lv in realistic + stress:
         r, v = res[lv], res[lv]["verdict"]
         rule = r["rule"]
@@ -163,7 +191,8 @@ def report() -> None:
         tag = " (스트레스)" if lv in stress else ""
         lines.append(f"| {lv}{tag} | {lv / 2.5:.1%} | {desc} | {r['returns']['rule_tuned']:+.3f} | "
                      f"{r['returns']['rl_mean']:+.3f} | {r['gap']:+.3f} [{ci[0]:+.3f}, {ci[1]:+.3f}] | "
-                     f"{v['win']}/{v['tie']}/{v['loss']} | **{LABELS[v['label']]}** |")
+                     f"{v['win']}/{v['tie']}/{v['loss']} | **{LABELS[v['label']]}** | "
+                     f"{conv[lv]['delta']:+.3f}{' ⚠ 미수렴 가능' if conv[lv]['flag'] else ''} |")
     lines += ["", "가구 bootstrap 구간은 틀 변동을 담지 못하므로 하한으로만 읽는다. 스트레스 수준은 결론에 쓰지 않는다.",
               "", "## 수준별 행동 (에피소드당 평균)", "",
               "| 재확인 비용 | 정책 | 질문 | 재확인 | LLM 해석 비용 |", "|---|---|---|---|---|"]
@@ -176,9 +205,9 @@ def report() -> None:
     lines += [f"| {lv} | {res[lv]['returns']['rule_confirm_only']:+.3f} | {res[lv]['returns']['rule_tuned']:+.3f} |"
               for lv in realistic + stress]
     OUT_MD.write_text("\n".join(lines) + "\n")
-    (OUT / "summary.json").write_text(json.dumps({"overall": overall, "levels": res},
+    (OUT / "summary.json").write_text(json.dumps({"overall": overall, "levels": res, "convergence": conv},
                                                  ensure_ascii=False, indent=2))
-    print("\n".join(lines[:16 + len(realistic + stress)]))
+    print("\n".join(lines[:10 + len(order)]))
 
 
 def main() -> None:
