@@ -64,3 +64,53 @@ cascade_tuning:
     mostly_closed: "closure ≥ 0.5 → '차이의 절반 이상이 baseline 튜닝으로 사라진다'. 주 주장을 강건성으로 옮긴다 (RL의 robustness 범위가 더 좁을 때만)"
     remains: "closure < 0.5 → '튜닝 후에도 차이의 절반 이상이 남는다'. 크기는 범위로 보고한다"
   caveat: "가구 bootstrap 구간은 틀 변동을 담지 못하므로 하한으로만 읽는다. 틀별 표를 함께 보고한다"
+
+# ── 재확인 비용 실험 (2026-11-28 추가, 실행 전 커밋) ──────────────────────────────
+# 동기: cascade 튜닝에서 "규칙 해석기 + 재확인만" 규칙이 RL을 이겼다. 현재 설정은 재확인(0.04)이
+# 중형 LLM(0.05)보다 싸서 "모르면 다시 묻기"가 지배 전략이다. 재확인 비용은 이 결론을 직접 정하는 축이다.
+# 주의: RL이 지는 것을 본 뒤에 고른 축이다. 그래서 범위·규칙 탐색 공간·예측·문구를 실행 전에 고정한다.
+confirm_cost_experiment:
+  status: "val 탐색 (test 미사용)"
+  axis: c_confirm
+  cost_rationale: >-
+    재확인 1회가 사용자 이탈 확률 p를 만든다고 본다. 이탈의 손실 ≈ 대화를 끝까지 마친 경우(오라클 +0.56)와
+    지원을 전부 놓친 경우(−λ_fn = −2.0)의 차이 ≈ 2.5. 따라서 c_confirm ≈ 2.5·p.
+    이탈 확률의 실측 근거는 없다 — 가정이다.
+  levels:
+    realistic: [0.04, 0.1, 0.2, 0.4]      # p ≈ 1.6%(현재값), 4%, 8%, 16%
+    stress: [0.8]                          # p ≈ 32% — 현실 범위 밖. 따로 표기하고 결론에 쓰지 않는다
+  fixed: "c_ask 0.02, c_small 0.01, c_medium 0.05, λ_fp 1, λ_fn 2, 이관 금지 (기존 값 그대로)"
+  rule_search_space:       # 수준마다 train 2,000가구(seed 20261128)에서 최고 설정 1개를 고른다
+    tau: [0.3, 0.6, 0.85, 0.95, 0.99, 0.999]
+    steps:
+      - [small, medium, confirm]
+      - [medium, confirm]
+      - [small, confirm]
+      - [confirm]
+      - [small, medium]
+      - [medium]
+      - []                 # 보강 없음 (greedy) — 재확인이 비싸면 최적일 수 있다
+    candidate_aware: [false, true]
+    max_reasks: [1, 2]     # 속성당 재확인 횟수 상한 (confirm이 있는 순서에만 적용)
+    note: "cascade_tuning 격자의 상위집합. LLM 해석기를 쓰는 규칙을 포함한다"
+  rl:
+    variant: "매크로 DQN, 이관 금지 (기존 대표 변형과 같은 하이퍼파라미터, 수준별 HPO 없음)"
+    seeds: [0, 1, 2, 3, 4]
+    steps: 200000
+    checkpoint: "고정 스텝의 마지막 체크포인트 (val로 고르지 않는다)"
+  report_set: "cascade_tuning과 같은 val 보고용 2,000가구"
+  references: ["rule_confirm_only: tau 0.3, [confirm], 상한 2 (0.04에서 고른 규칙을 그대로 둔 것)"]
+  level_verdict:
+    inputs: "gap = RL(가구별 5 seed 평균) − 그 수준에서 튜닝한 규칙, 가구 bootstrap 95% 구간, 틀별 판정(template_report 규칙)"
+    rl_wins: "구간 하한 > 0 이고, 판정 대상 틀의 2/3 이상에서 RL 우세"
+    rule_wins: "구간 상한 < 0 이고, 판정 대상 틀의 2/3 이상에서 RL 열세"
+    unclear: "그 외 — '우열 불명'"
+    disclosure: "2/3 기준은 0.04 수준의 기존 결과(17개 틀 중 RL 열세 14)를 본 뒤에 정했다. 반대 방향 틀 수는 항상 함께 보고한다"
+  overall_wording:
+    rl_regime: "현실 범위에서 rl_wins인 수준이 하나 이상 → '재확인 비용이 X일 때 RL이 튜닝한 규칙보다 높았다 (val 탐색, 이 틀 집합)'"
+    rule_enough: "현실 범위의 모든 수준이 rule_wins → '재확인 비용을 바꿔도 튜닝한 규칙으로 충분했다'"
+    mixed: "그 외 → '수준에 따라 우열이 갈리거나 불명'. 수준별 판정을 그대로 보고한다"
+  prediction: >-
+    파라미터가 적은 규칙을 수준마다 다시 튜닝하므로 대부분의 수준에서 규칙이 RL을 따라오거나 앞설 것이다.
+    0.04와 0.1은 rule_wins를 예상한다. RL이 이긴다면 재확인·상위 해석기·중단이 모두 경쟁하는 0.2~0.4일 텐데,
+    rl_wins인 수준은 없거나 하나에 그칠 것으로 예상한다. 0.8에서는 둘 다 '보강 없음'에 가까워져 불명일 것이다.

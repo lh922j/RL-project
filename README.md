@@ -160,7 +160,7 @@ uv run python -m welfare_rl.eval.verdict   # configs/hypotheses.yaml → docs/ve
 ### 3-0. 현재 결론 (2026-11-28 사후 분석 반영)
 
 1. **RL은 사전에 지정한 규칙 baseline들을 이겼다.** test를 같은 조건으로 재생해 답변 틀을 기록한 뒤 틀별로 보면(180,000 에피소드 전부 잠긴 로그와 일치), 임계값 cascade·VoI·중형 고정 모두에 대해 **판정 대상 19개 틀 전부에서 RL이 높았다** (vs 임계값 cascade 차이 범위 +0.12 ~ +1.04). → [docs/template_analysis_test.md](docs/template_analysis_test.md)
-2. **그러나 튜닝한 단순 규칙이 RL을 이겼다 (val).** train에서 격자 탐색(72개 설정)으로 고른 규칙 — 규칙 해석기만 쓰고, 못 읽으면 다시 묻고, LLM 해석기는 쓰지 않는다 — 이 val에서 −0.189로 RL(−0.349)보다 높았다. 17개 틀 중 RL 우세 1, 동률 2, 열세 14. 사전에 정한 문구 규칙에 따른 판정은 **"튜닝한 규칙과 차이 없음. 이 설정에서는 RL까지 필요하지 않다"**. → [docs/cascade_tuning.md](docs/cascade_tuning.md)
+2. **그러나 튜닝한 단순 규칙이 RL을 이겼다 (val).** train에서 격자 탐색(72개 설정)으로 고른 규칙 — 규칙 해석기만 쓰고, 못 읽으면 다시 묻고, LLM 해석기는 쓰지 않는다 — 이 val에서 −0.189로 RL(−0.349)보다 높았다. 17개 틀 중 RL 우세 1, 동률 2, 열세 14. 사전에 정한 문구 규칙에 따른 판정은 **"튜닝한 규칙과 차이 없음. 이 설정에서는 RL까지 필요하지 않다"**. 튜닝은 train에서, 보고는 val에서 했다(체크포인트 선택에 쓴 가구 제외). 이 결론의 범위는 **이 비용 설정과 이 틀 집합**이다. → [docs/cascade_tuning.md](docs/cascade_tuning.md)
 3. **사전 가설 H1(같은 정확도에서 비용 절감)은 미달, go/no-go 2는 미달인데도 진행했다** (아래 3-1, 3-3).
 
 해석

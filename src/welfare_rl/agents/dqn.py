@@ -143,7 +143,7 @@ def train(args) -> dict:
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
     common = {"lambda_fn": args.lambda_fn, "allow_handoff": not args.no_handoff,
-              "handoff_cost": args.handoff_cost}
+              "handoff_cost": args.handoff_cost, "c_confirm": args.c_confirm}
     env = WelfareEnv(EnvConfig(split="train", **common))
     val_env = WelfareEnv(EnvConfig(split="val", **common), EnvData("val"))
 
@@ -231,6 +231,9 @@ def train(args) -> dict:
                 if bad_evals >= args.patience:
                     print(f"{args.patience}회 연속 개선 없음 → 조기 종료")
                     break
+    if args.save_last:  # 고정 스텝의 마지막 체크포인트 (val로 고르지 않는 실험용)
+        torch.save({"state_dict": net.state_dict(), "args": vars(args),
+                    "obs_dim": space.obs_dim, "n_actions": space.n}, out / "last.pt")
     log.close()
     return {"best_val_return": best}
 
@@ -287,6 +290,8 @@ def main() -> None:
     ap.add_argument("--space", choices=list(SPACES), default="flat", help="행동 공간")
     ap.add_argument("--no-handoff", action="store_true", help="ablation: 이관 행동 금지")
     ap.add_argument("--handoff-cost", type=float, default=1.5)
+    ap.add_argument("--c-confirm", type=float, default=0.04, help="재확인 비용")
+    ap.add_argument("--save-last", action="store_true", help="마지막 체크포인트를 last.pt로 저장")
     ap.add_argument("--demo-steps", type=int, default=0, help="시연 전이 수 (0이면 사용 안 함)")
     ap.add_argument("--demo-policies", default="greedy_medium,threshold")
     print(train(ap.parse_args()))

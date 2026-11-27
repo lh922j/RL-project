@@ -189,3 +189,36 @@ def test_episode_table_and_template_analysis_end_to_end(env):
     result = analyze(df, rl_runs, ["threshold"])
     text = render(result, "합성")
     assert "vs threshold" in text and result["robustness"]["rl"]["n_templates"] > 0
+
+
+def test_confirm_cost_rule_grid_and_level_verdict():
+    from welfare_rl.eval.confirm_cost import level_verdict, rule_grid, spec
+
+    grid = rule_grid(spec()["rule_search_space"])
+    assert len(grid) == 121                                   # 재확인 포함 96 + 재확인 없음 24 + 보강 없음 1
+    assert sum(not g["steps"] for g in grid) == 1
+    assert any(g["steps"] == ("small", "medium") for g in grid)   # LLM 해석기를 쓰는 규칙 포함
+    rows = [{"verdict": "우세"}] * 8 + [{"verdict": "동률"}] * 3 + [{"verdict": "열세"}] + [{"verdict": "표본 부족"}]
+    assert level_verdict([0.05, 0.2], rows)["label"] == "rl_wins"       # 12개 중 8개 우세 = 2/3
+    assert level_verdict([-0.01, 0.2], rows)["label"] == "unclear"      # 구간이 0 포함
+    flipped = [{"verdict": {"우세": "열세", "열세": "우세"}.get(r["verdict"], r["verdict"])} for r in rows]
+    assert level_verdict([-0.2, -0.05], flipped)["label"] == "rule_wins"
+    assert level_verdict([0.05, 0.2], rows[4:])["label"] == "unclear"   # 우세가 2/3 미만
+
+
+def test_cascade_max_reasks_limits_confirms(env):
+    from welfare_rl.agents.baselines import make_cascade
+
+    env.cfg.ask_mix = {"vague": 1.0}
+    env.cfg.confirm_mix = {"vague": 1.0}     # 합성 환경에서 vague는 어떤 해석기도 못 읽는다
+    counts = {}
+    for cap in (1, 2):
+        policy = make_cascade(0.3, ("confirm",), False, cap)
+        report = GuardrailReport("agent", {"masked_action": "hard", "turn_limit": "soft",
+                                           "prior_only_rec": "soft"})
+        rows = [run_episode(env, policy, h, h, report, str(h), capture=True) for h in range(20)]
+        counts[cap] = max(sum(sl["attr"] == a for sl in r["slots"]) for r in rows
+                          for a in ("monthly_income", "age"))
+    env.cfg.ask_mix = {"clean": 1.0}
+    env.cfg.confirm_mix = {"clean": 1.0}
+    assert counts == {1: 2, 2: 3}            # 답변 슬롯 수 = 첫 질문 1 + 재확인 상한

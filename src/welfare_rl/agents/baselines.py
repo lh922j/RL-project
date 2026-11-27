@@ -94,11 +94,13 @@ def make_threshold(tau: float = 0.8, candidate_aware: bool = False) -> Policy:
     return policy
 
 
-def make_cascade(tau: float, steps: tuple[str, ...], candidate_aware: bool = False) -> Policy:
+def make_cascade(tau: float, steps: tuple[str, ...], candidate_aware: bool = False,
+                 max_reasks: int = 2) -> Policy:
     """신뢰도 임계값 cascade의 일반형 (튜닝용). 신뢰도가 tau 미만이거나 판단 불가이면 steps 순서대로 보강한다.
 
-    steps의 원소는 "small"·"medium"(그 해석기로 재해석) 또는 "confirm"(재확인).
-    steps=("small", "medium", "confirm")이면 make_threshold와 같은 행동을 한다.
+    steps의 원소는 "small"·"medium"(그 해석기로 재해석) 또는 "confirm"(재확인). 빈 튜플이면 보강 없음(greedy).
+    max_reasks는 속성당 재확인 횟수 상한이다 (환경의 슬롯 3개 → 최대 2).
+    steps=("small", "medium", "confirm"), max_reasks=2이면 make_threshold와 같은 행동을 한다.
     """
 
     def policy(env: WelfareEnv) -> int:
@@ -113,7 +115,7 @@ def make_cascade(tau: float, steps: tuple[str, ...], candidate_aware: bool = Fal
                 continue
             for step in steps:
                 if step == "confirm":
-                    if mask[len(ATTRS) + k]:
+                    if len(slots) - 1 < max_reasks and mask[len(ATTRS) + k]:
                         return len(ATTRS) + k
                 elif step not in slot["parses"] and slot["answer_id"]:
                     a = reparse_action(env, k, len(slots) - 1, step)

@@ -55,6 +55,14 @@ def tune(spec: dict, report: GuardrailReport) -> tuple[dict, list[dict]]:
     return rows[0], rows
 
 
+def val_report_set(n_val: int) -> tuple[np.ndarray, np.ndarray]:
+    """val 보고용 가구: DQN 체크포인트 선택에 쓴 400가구를 뺀 나머지에서 2,000가구."""
+    used = set(np.random.default_rng(SELECTION_SEED).choice(n_val, size=SELECTION_N, replace=False))
+    rest = np.array([i for i in range(n_val) if i not in used])
+    rng = np.random.default_rng(SEED)
+    return rng.choice(rest, size=N, replace=False), rng.integers(1 << 31, size=N)
+
+
 def boot_ci(d: np.ndarray, rng: np.random.Generator) -> list[float]:
     boot = d[rng.integers(0, len(d), (B, len(d)))].mean(1)
     return [float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))]
@@ -68,12 +76,7 @@ def main() -> None:
 
     data = EnvData("val")
     env = WelfareEnv(EnvConfig(split="val"), data)
-    n_val = len(data.truth)
-    used = set(np.random.default_rng(SELECTION_SEED).choice(n_val, size=SELECTION_N, replace=False))
-    rest = np.array([i for i in range(n_val) if i not in used])
-    rng = np.random.default_rng(SEED)
-    hh = rng.choice(rest, size=N, replace=False)
-    seeds = rng.integers(1 << 31, size=N)
+    hh, seeds = val_report_set(len(data.truth))
     tuned = make_cascade(best["tau"], tuple(best["steps"]), best["candidate_aware"])
     policies = {"threshold": BASELINES["threshold"], "voi": BASELINES["voi"],
                 "greedy_medium": BASELINES["greedy_medium"], "cascade_tuned": tuned}
