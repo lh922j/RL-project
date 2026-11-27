@@ -46,7 +46,7 @@ def tune(spec: dict, report: GuardrailReport) -> tuple[dict, list[dict]]:
     hh = rng.choice(len(env.data.truth), size=N, replace=False)
     seeds = rng.integers(1 << 31, size=N)
     rows = []
-    for cfg in grid(spec):
+    for cfg in grid(spec["grid"]):
         policy = make_cascade(**cfg)
         rets = [run_episode(env, policy, int(h), int(s), report, "tune")["return"]
                 for h, s in zip(hh, seeds)]

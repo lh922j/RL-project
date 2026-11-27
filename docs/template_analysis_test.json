@@ -1,0 +1,929 @@
+{
+  "comparators": {
+    "threshold": {
+      "by_template": {
+        "monthly_income": [
+          {
+            "group": "slot|monthly_income|evasive|1",
+            "n_comp": 519,
+            "n_rl_min": 519,
+            "comp_mean": -0.5404994946179917,
+            "verdict": "우세",
+            "diff": 0.1657634627201101,
+            "half": 0.08282316257101963,
+            "rl_mean": -0.3747360318978817
+          },
+          {
+            "group": "slot|monthly_income|evasive|7",
+            "n_comp": 477,
+            "n_rl_min": 477,
+            "comp_mean": -0.5969287013941103,
+            "verdict": "우세",
+            "diff": 0.22784813311542879,
+            "half": 0.15690528108325408,
+            "rl_mean": -0.36908056827868146
+          },
+          {
+            "group": "slot|monthly_income|normal|1",
+            "n_comp": 2466,
+            "n_rl_min": 2466,
+            "comp_mean": -0.5351366794512995,
+            "verdict": "우세",
+            "diff": 0.2604313477658261,
+            "half": 0.04072572118006541,
+            "rl_mean": -0.2747053316854734
+          },
+          {
+            "group": "slot|monthly_income|normal|20",
+            "n_comp": 1919,
+            "n_rl_min": 1919,
+            "comp_mean": -0.6566036017407749,
+            "verdict": "우세",
+            "diff": 0.3863413230769544,
+            "half": 0.05397155695927129,
+            "rl_mean": -0.2702622786638206
+          },
+          {
+            "group": "slot|monthly_income|normal|22",
+            "n_comp": 2477,
+            "n_rl_min": 2477,
+            "comp_mean": -0.5617606364920822,
+            "verdict": "우세",
+            "diff": 0.23580647924324608,
+            "half": 0.041022931567114715,
+            "rl_mean": -0.32595415724883614
+          },
+          {
+            "group": "slot|monthly_income|normal|9",
+            "n_comp": 2142,
+            "n_rl_min": 2142,
+            "comp_mean": -0.5361738949659117,
+            "verdict": "우세",
+            "diff": 0.3415287425511514,
+            "half": 0.046203644498960264,
+            "rl_mean": -0.19464515241476024
+          }
+        ],
+        "age": [
+          {
+            "group": "slot|age|evasive|0",
+            "n_comp": 450,
+            "n_rl_min": 407,
+            "comp_mean": -1.284810283705898,
+            "verdict": "우세",
+            "diff": 0.6293636077934217,
+            "half": 0.055515310198769326,
+            "rl_mean": -0.6554466759124762
+          },
+          {
+            "group": "slot|age|normal|1",
+            "n_comp": 1488,
+            "n_rl_min": 1424,
+            "comp_mean": -0.4754424568487069,
+            "verdict": "우세",
+            "diff": 0.2889389482315977,
+            "half": 0.019432292067796626,
+            "rl_mean": -0.18650350861710924
+          },
+          {
+            "group": "slot|age|normal|11",
+            "n_comp": 3268,
+            "n_rl_min": 3100,
+            "comp_mean": -0.5680895597640414,
+            "verdict": "우세",
+            "diff": 0.33677137981797384,
+            "half": 0.028922823653051072,
+            "rl_mean": -0.23131817994606751
+          },
+          {
+            "group": "slot|age|normal|21",
+            "n_comp": 1031,
+            "n_rl_min": 956,
+            "comp_mean": -0.18654824618209684,
+            "verdict": "우세",
+            "diff": 0.12669315800026174,
+            "half": 0.038743868049262935,
+            "rl_mean": -0.05985508818183512
+          },
+          {
+            "group": "slot|age|normal|3",
+            "n_comp": 3215,
+            "n_rl_min": 2954,
+            "comp_mean": -0.6236851171983364,
+            "verdict": "우세",
+            "diff": 0.3687311507426142,
+            "half": 0.024213362789783754,
+            "rl_mean": -0.2549539664557222
+          },
+          {
+            "group": "slot|age|off|4",
+            "n_comp": 548,
+            "n_rl_min": 512,
+            "comp_mean": -0.6300558262285398,
+            "verdict": "우세",
+            "diff": 0.3618183516098113,
+            "half": 0.05242402146628309,
+            "rl_mean": -0.26823747461872854
+          }
+        ],
+        "youngest_child_age": [
+          {
+            "group": "slot|youngest_child_age|evasive|1",
+            "n_comp": 166,
+            "n_rl_min": 157,
+            "comp_mean": -0.6498480936733949,
+            "verdict": "우세",
+            "diff": 0.3149562960889243,
+            "half": 0.26332750983467296,
+            "rl_mean": -0.33489179758447063
+          },
+          {
+            "group": "slot|youngest_child_age|evasive|5",
+            "n_comp": 73,
+            "n_rl_min": 71,
+            "comp_mean": -0.9767808219178084,
+            "verdict": "우세",
+            "diff": 0.4650851623971814,
+            "half": 0.17384765587191348,
+            "rl_mean": -0.5116956595206269
+          },
+          {
+            "group": "slot|youngest_child_age|normal|1",
+            "n_comp": 1320,
+            "n_rl_min": 1263,
+            "comp_mean": -0.7056202849249394,
+            "verdict": "우세",
+            "diff": 0.4718325103506527,
+            "half": 0.051307506410782716,
+            "rl_mean": -0.23378777457428682
+          },
+          {
+            "group": "slot|youngest_child_age|normal|19",
+            "n_comp": 442,
+            "n_rl_min": 450,
+            "comp_mean": -0.7654823642110706,
+            "verdict": "우세",
+            "diff": 0.47965433630155474,
+            "half": 0.02293752623057353,
+            "rl_mean": -0.2858280279095159
+          },
+          {
+            "group": "slot|youngest_child_age|normal|3",
+            "n_comp": 1243,
+            "n_rl_min": 1143,
+            "comp_mean": -1.314117862561145,
+            "verdict": "우세",
+            "diff": 1.0401764300892355,
+            "half": 0.05922643045201823,
+            "rl_mean": -0.27394143247190944
+          },
+          {
+            "group": "slot|youngest_child_age|normal|4",
+            "n_comp": 252,
+            "n_rl_min": 231,
+            "comp_mean": -0.7575537669095093,
+            "verdict": "우세",
+            "diff": 0.5761010403651585,
+            "half": 0.05929434675195541,
+            "rl_mean": -0.18145272654435063
+          },
+          {
+            "group": "slot|youngest_child_age|off|0",
+            "n_comp": 69,
+            "n_rl_min": 68,
+            "comp_mean": -0.5729633168763604,
+            "verdict": "우세",
+            "diff": 0.11719454928950712,
+            "half": 0.09385292146821775,
+            "rl_mean": -0.45576876758685325
+          },
+          {
+            "group": "slot|youngest_child_age|off|2",
+            "n_comp": 24,
+            "n_rl_min": 19,
+            "comp_mean": 0.1808928571428571,
+            "verdict": "표본 부족",
+            "diff": null,
+            "half": null,
+            "rl_mean": null
+          }
+        ]
+      },
+      "wording": "모든 틀에서 RL이 높았다 (19개 모두 우세; 차이 범위 +0.12 ~ +1.04)"
+    },
+    "voi": {
+      "by_template": {
+        "monthly_income": [
+          {
+            "group": "slot|monthly_income|evasive|1",
+            "n_comp": 519,
+            "n_rl_min": 519,
+            "comp_mean": -0.5366476816910344,
+            "verdict": "우세",
+            "diff": 0.16191164979315276,
+            "half": 0.08282316257101963,
+            "rl_mean": -0.3747360318978817
+          },
+          {
+            "group": "slot|monthly_income|evasive|7",
+            "n_comp": 477,
+            "n_rl_min": 477,
+            "comp_mean": -0.5850104624003996,
+            "verdict": "우세",
+            "diff": 0.2159298941217181,
+            "half": 0.15690528108325408,
+            "rl_mean": -0.36908056827868146
+          },
+          {
+            "group": "slot|monthly_income|normal|1",
+            "n_comp": 2466,
+            "n_rl_min": 2466,
+            "comp_mean": -0.5372658263249719,
+            "verdict": "우세",
+            "diff": 0.2625604946394985,
+            "half": 0.04072572118006541,
+            "rl_mean": -0.2747053316854734
+          },
+          {
+            "group": "slot|monthly_income|normal|20",
+            "n_comp": 1919,
+            "n_rl_min": 1919,
+            "comp_mean": -0.658205130314685,
+            "verdict": "우세",
+            "diff": 0.3879428516508644,
+            "half": 0.0539715569592713,
+            "rl_mean": -0.2702622786638206
+          },
+          {
+            "group": "slot|monthly_income|normal|22",
+            "n_comp": 2477,
+            "n_rl_min": 2477,
+            "comp_mean": -0.5710749952594083,
+            "verdict": "우세",
+            "diff": 0.2451208380105722,
+            "half": 0.041022931567114715,
+            "rl_mean": -0.32595415724883614
+          },
+          {
+            "group": "slot|monthly_income|normal|9",
+            "n_comp": 2142,
+            "n_rl_min": 2142,
+            "comp_mean": -0.542046769368198,
+            "verdict": "우세",
+            "diff": 0.34740161695343763,
+            "half": 0.046203644498960264,
+            "rl_mean": -0.19464515241476024
+          }
+        ],
+        "age": [
+          {
+            "group": "slot|age|evasive|0",
+            "n_comp": 450,
+            "n_rl_min": 407,
+            "comp_mean": -1.2913621355577496,
+            "verdict": "우세",
+            "diff": 0.6359154596452734,
+            "half": 0.055515310198769326,
+            "rl_mean": -0.6554466759124762
+          },
+          {
+            "group": "slot|age|normal|1",
+            "n_comp": 1488,
+            "n_rl_min": 1424,
+            "comp_mean": -0.4950260811097505,
+            "verdict": "우세",
+            "diff": 0.30852257249264126,
+            "half": 0.01943229206779662,
+            "rl_mean": -0.18650350861710924
+          },
+          {
+            "group": "slot|age|normal|11",
+            "n_comp": 3268,
+            "n_rl_min": 3100,
+            "comp_mean": -0.5702427625384192,
+            "verdict": "우세",
+            "diff": 0.3389245825923517,
+            "half": 0.028922823653051072,
+            "rl_mean": -0.23131817994606751
+          },
+          {
+            "group": "slot|age|normal|21",
+            "n_comp": 1031,
+            "n_rl_min": 956,
+            "comp_mean": -0.1886927198784619,
+            "verdict": "우세",
+            "diff": 0.1288376316966268,
+            "half": 0.038743868049262935,
+            "rl_mean": -0.05985508818183512
+          },
+          {
+            "group": "slot|age|normal|3",
+            "n_comp": 3215,
+            "n_rl_min": 2954,
+            "comp_mean": -0.6230365003926435,
+            "verdict": "우세",
+            "diff": 0.36808253393692125,
+            "half": 0.024213362789783754,
+            "rl_mean": -0.2549539664557222
+          },
+          {
+            "group": "slot|age|off|4",
+            "n_comp": 548,
+            "n_rl_min": 512,
+            "comp_mean": -0.6246543663745252,
+            "verdict": "우세",
+            "diff": 0.35641689175579666,
+            "half": 0.05242402146628309,
+            "rl_mean": -0.26823747461872854
+          }
+        ],
+        "youngest_child_age": [
+          {
+            "group": "slot|youngest_child_age|evasive|1",
+            "n_comp": 166,
+            "n_rl_min": 157,
+            "comp_mean": -0.6777396599384552,
+            "verdict": "우세",
+            "diff": 0.34284786235398457,
+            "half": 0.26332750983467296,
+            "rl_mean": -0.33489179758447063
+          },
+          {
+            "group": "slot|youngest_child_age|evasive|5",
+            "n_comp": 73,
+            "n_rl_min": 71,
+            "comp_mean": -1.0693835616438356,
+            "verdict": "우세",
+            "diff": 0.5576879021232087,
+            "half": 0.1738476558719135,
+            "rl_mean": -0.5116956595206269
+          },
+          {
+            "group": "slot|youngest_child_age|normal|1",
+            "n_comp": 1320,
+            "n_rl_min": 1263,
+            "comp_mean": -0.7041581637128183,
+            "verdict": "우세",
+            "diff": 0.47037038913853146,
+            "half": 0.05130750641078267,
+            "rl_mean": -0.23378777457428682
+          },
+          {
+            "group": "slot|youngest_child_age|normal|19",
+            "n_comp": 442,
+            "n_rl_min": 450,
+            "comp_mean": -0.7799280655685368,
+            "verdict": "우세",
+            "diff": 0.4941000376590209,
+            "half": 0.02293752623057353,
+            "rl_mean": -0.2858280279095159
+          },
+          {
+            "group": "slot|youngest_child_age|normal|3",
+            "n_comp": 1243,
+            "n_rl_min": 1143,
+            "comp_mean": -1.3178491821935103,
+            "verdict": "우세",
+            "diff": 1.0439077497216007,
+            "half": 0.05922643045201823,
+            "rl_mean": -0.27394143247190944
+          },
+          {
+            "group": "slot|youngest_child_age|normal|4",
+            "n_comp": 252,
+            "n_rl_min": 231,
+            "comp_mean": -0.7611818848233415,
+            "verdict": "우세",
+            "diff": 0.5797291582789909,
+            "half": 0.05929434675195541,
+            "rl_mean": -0.18145272654435063
+          },
+          {
+            "group": "slot|youngest_child_age|off|0",
+            "n_comp": 69,
+            "n_rl_min": 68,
+            "comp_mean": -0.5564415777459255,
+            "verdict": "우세",
+            "diff": 0.10067281015907226,
+            "half": 0.09385292146821775,
+            "rl_mean": -0.45576876758685325
+          },
+          {
+            "group": "slot|youngest_child_age|off|2",
+            "n_comp": 24,
+            "n_rl_min": 19,
+            "comp_mean": 0.1808928571428571,
+            "verdict": "표본 부족",
+            "diff": null,
+            "half": null,
+            "rl_mean": null
+          }
+        ]
+      },
+      "wording": "모든 틀에서 RL이 높았다 (19개 모두 우세; 차이 범위 +0.10 ~ +1.04)"
+    },
+    "greedy_medium": {
+      "by_template": {
+        "monthly_income": [
+          {
+            "group": "slot|monthly_income|evasive|1",
+            "n_comp": 519,
+            "n_rl_min": 519,
+            "comp_mean": -1.2608828374579821,
+            "verdict": "우세",
+            "diff": 0.8861468055601005,
+            "half": 0.08282316257101963,
+            "rl_mean": -0.3747360318978817
+          },
+          {
+            "group": "slot|monthly_income|evasive|7",
+            "n_comp": 477,
+            "n_rl_min": 477,
+            "comp_mean": -1.3384004721111642,
+            "verdict": "우세",
+            "diff": 0.9693199038324828,
+            "half": 0.15690528108325405,
+            "rl_mean": -0.36908056827868146
+          },
+          {
+            "group": "slot|monthly_income|normal|1",
+            "n_comp": 2466,
+            "n_rl_min": 2466,
+            "comp_mean": -0.896635012710045,
+            "verdict": "우세",
+            "diff": 0.6219296810245716,
+            "half": 0.04072572118006539,
+            "rl_mean": -0.2747053316854734
+          },
+          {
+            "group": "slot|monthly_income|normal|20",
+            "n_comp": 1919,
+            "n_rl_min": 1919,
+            "comp_mean": -0.688810100424529,
+            "verdict": "우세",
+            "diff": 0.4185478217607084,
+            "half": 0.05397155695927129,
+            "rl_mean": -0.2702622786638206
+          },
+          {
+            "group": "slot|monthly_income|normal|22",
+            "n_comp": 2477,
+            "n_rl_min": 2477,
+            "comp_mean": -1.3506329638311894,
+            "verdict": "우세",
+            "diff": 1.024678806582353,
+            "half": 0.041022931567114715,
+            "rl_mean": -0.32595415724883614
+          },
+          {
+            "group": "slot|monthly_income|normal|9",
+            "n_comp": 2142,
+            "n_rl_min": 2142,
+            "comp_mean": -0.5952234346211938,
+            "verdict": "우세",
+            "diff": 0.4005782822064335,
+            "half": 0.046203644498960264,
+            "rl_mean": -0.19464515241476024
+          }
+        ],
+        "age": [
+          {
+            "group": "slot|age|evasive|0",
+            "n_comp": 449,
+            "n_rl_min": 407,
+            "comp_mean": -1.5639407920125306,
+            "verdict": "우세",
+            "diff": 0.9084941161000545,
+            "half": 0.055515310198769326,
+            "rl_mean": -0.6554466759124762
+          },
+          {
+            "group": "slot|age|normal|1",
+            "n_comp": 1489,
+            "n_rl_min": 1424,
+            "comp_mean": -0.8148635153369875,
+            "verdict": "우세",
+            "diff": 0.6283600067198782,
+            "half": 0.019432292067796644,
+            "rl_mean": -0.18650350861710924
+          },
+          {
+            "group": "slot|age|normal|11",
+            "n_comp": 3240,
+            "n_rl_min": 3100,
+            "comp_mean": -0.9327085083177131,
+            "verdict": "우세",
+            "diff": 0.7013903283716456,
+            "half": 0.028922823653051096,
+            "rl_mean": -0.23131817994606751
+          },
+          {
+            "group": "slot|age|normal|21",
+            "n_comp": 1038,
+            "n_rl_min": 956,
+            "comp_mean": -0.8077852593242767,
+            "verdict": "우세",
+            "diff": 0.7479301711424416,
+            "half": 0.038743868049262914,
+            "rl_mean": -0.05985508818183512
+          },
+          {
+            "group": "slot|age|normal|3",
+            "n_comp": 3233,
+            "n_rl_min": 2954,
+            "comp_mean": -0.9236383730885742,
+            "verdict": "우세",
+            "diff": 0.6686844066328519,
+            "half": 0.024213362789783744,
+            "rl_mean": -0.2549539664557222
+          },
+          {
+            "group": "slot|age|off|4",
+            "n_comp": 551,
+            "n_rl_min": 512,
+            "comp_mean": -1.241577992722436,
+            "verdict": "우세",
+            "diff": 0.9733405181037073,
+            "half": 0.05242402146628307,
+            "rl_mean": -0.26823747461872854
+          }
+        ],
+        "youngest_child_age": [
+          {
+            "group": "slot|youngest_child_age|evasive|1",
+            "n_comp": 173,
+            "n_rl_min": 157,
+            "comp_mean": -2.270179040612567,
+            "verdict": "우세",
+            "diff": 1.9352872430280965,
+            "half": 0.26332750983467296,
+            "rl_mean": -0.33489179758447063
+          },
+          {
+            "group": "slot|youngest_child_age|evasive|5",
+            "n_comp": 74,
+            "n_rl_min": 71,
+            "comp_mean": -2.0307979407979406,
+            "verdict": "우세",
+            "diff": 1.5191022812773134,
+            "half": 0.17384765587191345,
+            "rl_mean": -0.5116956595206269
+          },
+          {
+            "group": "slot|youngest_child_age|normal|1",
+            "n_comp": 1309,
+            "n_rl_min": 1263,
+            "comp_mean": -0.8794498863179077,
+            "verdict": "우세",
+            "diff": 0.6456621117436209,
+            "half": 0.05130750641078267,
+            "rl_mean": -0.23378777457428682
+          },
+          {
+            "group": "slot|youngest_child_age|normal|19",
+            "n_comp": 448,
+            "n_rl_min": 450,
+            "comp_mean": -1.1330631527450725,
+            "verdict": "우세",
+            "diff": 0.8472351248355567,
+            "half": 0.022937526230573504,
+            "rl_mean": -0.2858280279095159
+          },
+          {
+            "group": "slot|youngest_child_age|normal|3",
+            "n_comp": 1246,
+            "n_rl_min": 1143,
+            "comp_mean": -1.1838118547751728,
+            "verdict": "우세",
+            "diff": 0.9098704223032634,
+            "half": 0.05922643045201823,
+            "rl_mean": -0.27394143247190944
+          },
+          {
+            "group": "slot|youngest_child_age|normal|4",
+            "n_comp": 244,
+            "n_rl_min": 231,
+            "comp_mean": -0.8421379832264597,
+            "verdict": "우세",
+            "diff": 0.6606852566821091,
+            "half": 0.05929434675195546,
+            "rl_mean": -0.18145272654435063
+          },
+          {
+            "group": "slot|youngest_child_age|off|0",
+            "n_comp": 69,
+            "n_rl_min": 68,
+            "comp_mean": -1.677192405018492,
+            "verdict": "우세",
+            "diff": 1.221423637431639,
+            "half": 0.0938529214682178,
+            "rl_mean": -0.45576876758685325
+          },
+          {
+            "group": "slot|youngest_child_age|off|2",
+            "n_comp": 26,
+            "n_rl_min": 19,
+            "comp_mean": -0.802985347985348,
+            "verdict": "표본 부족",
+            "diff": null,
+            "half": null,
+            "rl_mean": null
+          }
+        ]
+      },
+      "wording": "모든 틀에서 RL이 높았다 (19개 모두 우세; 차이 범위 +0.40 ~ +1.94)"
+    }
+  },
+  "by_type": {
+    "threshold": {
+      "monthly_income": [
+        {
+          "group": "evasive",
+          "n_comp": 996,
+          "n_rl_min": 996,
+          "comp_mean": -0.5675243255740243,
+          "verdict": "우세",
+          "diff": 0.1954967837829283,
+          "half": 0.1016959781966965,
+          "rl_mean": -0.37202754179109604
+        },
+        {
+          "group": "normal",
+          "n_comp": 9004,
+          "n_rl_min": 9004,
+          "comp_mean": -0.5685956178226701,
+          "verdict": "우세",
+          "diff": 0.29978453112008985,
+          "half": 0.025832792517358295,
+          "rl_mean": -0.26881108670258025
+        }
+      ],
+      "age": [
+        {
+          "group": "evasive",
+          "n_comp": 450,
+          "n_rl_min": 407,
+          "comp_mean": -1.284810283705898,
+          "verdict": "우세",
+          "diff": 0.6293636077934217,
+          "half": 0.055515310198769326,
+          "rl_mean": -0.6554466759124762
+        },
+        {
+          "group": "normal",
+          "n_comp": 9002,
+          "n_rl_min": 8439,
+          "comp_mean": -0.5289328983232788,
+          "verdict": "우세",
+          "diff": 0.31650452782581656,
+          "half": 0.015755487527342515,
+          "rl_mean": -0.21242837049746224
+        },
+        {
+          "group": "off",
+          "n_comp": 548,
+          "n_rl_min": 512,
+          "comp_mean": -0.6300558262285398,
+          "verdict": "우세",
+          "diff": 0.3618183516098113,
+          "half": 0.05242402146628309,
+          "rl_mean": -0.26823747461872854
+        }
+      ],
+      "youngest_child_age": [
+        {
+          "group": "evasive",
+          "n_comp": 239,
+          "n_rl_min": 228,
+          "comp_mean": -0.7497062073212701,
+          "verdict": "우세",
+          "diff": 0.3604770273969994,
+          "half": 0.22780470755568358,
+          "rl_mean": -0.38922917992427075
+        },
+        {
+          "group": "normal",
+          "n_comp": 3257,
+          "n_rl_min": 3117,
+          "comp_mean": -0.9499889571712965,
+          "verdict": "우세",
+          "diff": 0.6973882595055921,
+          "half": 0.035587312344749086,
+          "rl_mean": -0.25260069766570437
+        },
+        {
+          "group": "off",
+          "n_comp": 93,
+          "n_rl_min": 97,
+          "comp_mean": -0.3784197880972075,
+          "verdict": "동률",
+          "diff": 0.03213839157909761,
+          "half": 0.050878148434028284,
+          "rl_mean": -0.34628139651810985
+        }
+      ]
+    },
+    "voi": {
+      "monthly_income": [
+        {
+          "group": "evasive",
+          "n_comp": 996,
+          "n_rl_min": 996,
+          "comp_mean": -0.5598093748620857,
+          "verdict": "우세",
+          "diff": 0.18778183307098967,
+          "half": 0.1016959781966965,
+          "rl_mean": -0.37202754179109604
+        },
+        {
+          "group": "normal",
+          "n_comp": 9004,
+          "n_rl_min": 9004,
+          "comp_mean": -0.573479577525044,
+          "verdict": "우세",
+          "diff": 0.30466849082246367,
+          "half": 0.025832792517358295,
+          "rl_mean": -0.26881108670258025
+        }
+      ],
+      "age": [
+        {
+          "group": "evasive",
+          "n_comp": 450,
+          "n_rl_min": 407,
+          "comp_mean": -1.2913621355577496,
+          "verdict": "우세",
+          "diff": 0.6359154596452734,
+          "half": 0.055515310198769326,
+          "rl_mean": -0.6554466759124762
+        },
+        {
+          "group": "normal",
+          "n_comp": 9002,
+          "n_rl_min": 8439,
+          "comp_mean": -0.5329656409268947,
+          "verdict": "우세",
+          "diff": 0.32053727042943236,
+          "half": 0.015755487527342515,
+          "rl_mean": -0.21242837049746224
+        },
+        {
+          "group": "off",
+          "n_comp": 548,
+          "n_rl_min": 512,
+          "comp_mean": -0.6246543663745252,
+          "verdict": "우세",
+          "diff": 0.35641689175579666,
+          "half": 0.05242402146628309,
+          "rl_mean": -0.26823747461872854
+        }
+      ],
+      "youngest_child_age": [
+        {
+          "group": "evasive",
+          "n_comp": 239,
+          "n_rl_min": 228,
+          "comp_mean": -0.7973631110869605,
+          "verdict": "우세",
+          "diff": 0.40813393116268964,
+          "half": 0.22780470755568358,
+          "rl_mean": -0.38922917992427075
+        },
+        {
+          "group": "normal",
+          "n_comp": 3257,
+          "n_rl_min": 3117,
+          "comp_mean": -0.9530615135168033,
+          "verdict": "우세",
+          "diff": 0.700460815851099,
+          "half": 0.03558731234474909,
+          "rl_mean": -0.25260069766570437
+        },
+        {
+          "group": "off",
+          "n_comp": 93,
+          "n_rl_min": 97,
+          "comp_mean": -0.36616172358107846,
+          "verdict": "동률",
+          "diff": 0.01988032706296857,
+          "half": 0.050878148434028284,
+          "rl_mean": -0.34628139651810985
+        }
+      ]
+    },
+    "greedy_medium": {
+      "monthly_income": [
+        {
+          "group": "evasive",
+          "n_comp": 996,
+          "n_rl_min": 996,
+          "comp_mean": -1.298007246825018,
+          "verdict": "우세",
+          "diff": 0.9259797050339218,
+          "half": 0.10169597819669644,
+          "rl_mean": -0.37202754179109604
+        },
+        {
+          "group": "normal",
+          "n_comp": 9004,
+          "n_rl_min": 9004,
+          "comp_mean": -0.9055325380304415,
+          "verdict": "우세",
+          "diff": 0.6367214513278613,
+          "half": 0.025832792517358302,
+          "rl_mean": -0.26881108670258025
+        }
+      ],
+      "age": [
+        {
+          "group": "evasive",
+          "n_comp": 449,
+          "n_rl_min": 407,
+          "comp_mean": -1.5639407920125306,
+          "verdict": "우세",
+          "diff": 0.9084941161000545,
+          "half": 0.055515310198769326,
+          "rl_mean": -0.6554466759124762
+        },
+        {
+          "group": "normal",
+          "n_comp": 9000,
+          "n_rl_min": 8439,
+          "comp_mean": -0.8955457000733472,
+          "verdict": "우세",
+          "diff": 0.683117329575885,
+          "half": 0.015755487527342505,
+          "rl_mean": -0.21242837049746224
+        },
+        {
+          "group": "off",
+          "n_comp": 551,
+          "n_rl_min": 512,
+          "comp_mean": -1.241577992722436,
+          "verdict": "우세",
+          "diff": 0.9733405181037073,
+          "half": 0.05242402146628307,
+          "rl_mean": -0.26823747461872854
+        }
+      ],
+      "youngest_child_age": [
+        {
+          "group": "evasive",
+          "n_comp": 247,
+          "n_rl_min": 228,
+          "comp_mean": -2.198461626093205,
+          "verdict": "우세",
+          "diff": 1.809232446168934,
+          "half": 0.22780470755568358,
+          "rl_mean": -0.38922917992427075
+        },
+        {
+          "group": "normal",
+          "n_comp": 3247,
+          "n_rl_min": 3117,
+          "comp_mean": -1.0284334562910549,
+          "verdict": "우세",
+          "diff": 0.7758327586253506,
+          "half": 0.035587312344749086,
+          "rl_mean": -0.25260069766570437
+        },
+        {
+          "group": "off",
+          "n_comp": 95,
+          "n_rl_min": 97,
+          "comp_mean": -1.4379357367778423,
+          "verdict": "우세",
+          "diff": 1.0916543402597323,
+          "half": 0.050878148434028304,
+          "rl_mean": -0.34628139651810985
+        }
+      ]
+    }
+  },
+  "robustness": {
+    "rl": {
+      "min": -0.6554466759124763,
+      "max": -0.05985508818183512,
+      "range": 0.5955915877306411,
+      "n_templates": 12
+    },
+    "threshold": {
+      "min": -1.284810283705898,
+      "max": -0.18654824618209684,
+      "range": 1.098262037523801,
+      "n_templates": 12
+    },
+    "voi": {
+      "min": -1.2913621355577496,
+      "max": -0.1886927198784619,
+      "range": 1.1026694156792878,
+      "n_templates": 12
+    },
+    "greedy_medium": {
+      "min": -1.5639407920125306,
+      "max": -0.5952234346211938,
+      "range": 0.9687173573913368,
+      "n_templates": 12
+    }
+  }
+}
