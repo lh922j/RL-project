@@ -222,3 +222,21 @@ def test_cascade_max_reasks_limits_confirms(env):
     env.cfg.ask_mix = {"clean": 1.0}
     env.cfg.confirm_mix = {"clean": 1.0}
     assert counts == {1: 2, 2: 3}            # 답변 슬롯 수 = 첫 질문 1 + 재확인 상한
+
+
+def test_macro_reask_uses_only_macro_primitives(env):
+    """손으로 쓴 매크로 정책이 고르는 행동은 항상 매크로 공간의 어떤 행동으로 번역되는 행동이어야 한다."""
+    from welfare_rl.agents.macro import MacroSpace, make_macro_reask
+
+    env.cfg.ask_mix = {"clean": 0.5, "vague": 0.5}
+    space, policy = MacroSpace(env), make_macro_reask(0.3)
+    for h in range(30):
+        env.reset(seed=h, options={"household": h})
+        done = False
+        while not done:
+            a = policy(env)
+            allowed = {space.to_primitive(env, i) for i in (0, 3, 4) if space.mask(env)[i]}
+            assert a in allowed
+            _, _, term, trunc, _ = env.step(a)
+            done = term or trunc
+    env.cfg.ask_mix = {"clean": 1.0}

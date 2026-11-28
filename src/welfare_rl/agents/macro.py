@@ -104,4 +104,22 @@ class MacroSpace:
         return np.concatenate([env._obs(), extra])
 
 
+def make_macro_reask(tau: float = 0.3):
+    """매크로 행동(ask_next · confirm · recommend)만 쓰는 손으로 쓴 정책 — 표현 가능성 점검용.
+
+    초점 속성을 못 읽었으면(판단 불가 또는 신뢰도 < tau) 다시 묻고, 아니면 다음 질문, 없으면 추천.
+    """
+
+    def policy(env: WelfareEnv) -> int:
+        f = focus_attr(env)
+        if f is not None and len(env.slots[f]) < env.cfg.slots:
+            key, conf = best_parse(env.slots[f][-1])
+            if key is None or conf < tau:
+                return len(ATTRS) + f
+        q = next_question(env)
+        return env.RECOMMEND if q is None else q
+
+    return policy
+
+
 SPACES = {"flat": FlatSpace, "macro": MacroSpace}

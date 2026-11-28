@@ -20,6 +20,7 @@ import yaml
 
 from welfare_rl.agents.baselines import make_cascade
 from welfare_rl.agents.dqn import RUNS, load_policy
+from welfare_rl.agents.macro import make_macro_reask
 from welfare_rl.env.welfare_env import EnvConfig, EnvData, WelfareEnv
 from welfare_rl.eval.cascade_tune import SEED, N, boot_ci, val_report_set
 from welfare_rl.eval.episodes import episode_table, template_map
@@ -163,6 +164,34 @@ def diagnose(level: float) -> None:
           f"gap {out['gap_vs_rule_tuned']['mean']:+.3f} [{ci[0]:+.3f}, {ci[1]:+.3f}] → {out['reading']}")
 
 
+def express(level: float) -> None:
+    """매크로 행동만 쓰는 손으로 쓴 정책이 규칙과 RL 사이 어디에 오는지 잰다 (expressibility_check)."""
+    report = GuardrailReport("agent", load_config()["agent"])
+    rule = make_cascade(0.3, ("confirm",), False, 2)   # 0.04·0.1에서 튜닝으로 뽑힌 규칙
+    policies = {"rule": rule, "macro_reask": make_macro_reask(0.3)}
+    policies |= {r: load_policy(RUNS / f"cc{level}_s{i}" / "last.pt") for i, r in enumerate(RL_RUNS)}
+    out = {"level": level}
+    for split in ("train", "val"):
+        data = EnvData(split)
+        env = WelfareEnv(env_config(level, split), data)
+        if split == "train":
+            rng = np.random.default_rng(SEED + 1)
+            hh = rng.choice(len(data.truth), size=N, replace=False)
+            seeds = rng.integers(1 << 31, size=N)
+        else:
+            hh, seeds = val_report_set(len(data.truth))
+        means = {name: float(np.mean([run_episode(env, pol, int(h), int(s), report, name)["return"]
+                                      for h, s in zip(hh, seeds)])) for name, pol in policies.items()}
+        rl = float(np.mean([means[r] for r in RL_RUNS]))
+        rec = (means["macro_reask"] - rl) / (means["rule"] - rl)
+        reading = "expressible" if rec >= 0.8 else ("not_expressible" if rec <= 0.2 else "both")
+        out[split] = {"rule": means["rule"], "macro_reask": means["macro_reask"], "rl": rl,
+                      "recovered": float(rec), "reading": reading}
+        print(f"[{level}/{split}] 규칙 {means['rule']:+.3f} / 매크로 수동 {means['macro_reask']:+.3f} / "
+              f"RL {rl:+.3f} → 회복 {rec:.0%} ({reading})")
+    (OUT / f"express_{level}.json").write_text(json.dumps(out, ensure_ascii=False, indent=2))
+
+
 def diagnose_report() -> None:
     sp = spec()
     order = sp["levels"]["realistic"] + sp["levels"]["stress"]
@@ -267,7 +296,8 @@ def report() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["tune", "evaluate", "report", "diagnose", "diagnose-report"])
+    ap.add_argument("command", choices=["tune", "evaluate", "report", "diagnose", "diagnose-report",
+                                         "express"])
     ap.add_argument("--level", type=float)
     args = ap.parse_args()
     if args.command == "report":
@@ -276,6 +306,8 @@ def main() -> None:
         diagnose(args.level)
     elif args.command == "diagnose-report":
         diagnose_report()
+    elif args.command == "express":
+        express(args.level)
     elif args.command == "tune":
         tune(args.level)
     else:

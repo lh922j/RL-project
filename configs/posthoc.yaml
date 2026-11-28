@@ -143,3 +143,20 @@ confirm_cost_experiment:
       rl_at_least_rule: "gap_train(RL − 규칙)의 가구 bootstrap 구간이 0을 포함하거나 양수 → 최적화는 됐다. val 열세는 틀 이동 쪽"
       rl_below_rule: "구간 상한 < 0 → train에서도 규칙보다 낮다. DQN 학습 문제 쪽"
     caveat: "RL은 train 가구 전체에서 학습했으므로 이 평가는 RL에 유리하다 (학습 데이터 위 평가)"
+  # ── 표현 가능성 점검 (2026-11-28, 실행 전 커밋) ──
+  # 질문: 재확인 비용 0.04·0.1에서 RL이 train에서도 규칙보다 낮은 이유가
+  #       (가) 매크로 6행동으로는 그 규칙을 표현할 수 없어서인가 (나) 표현할 수 있는데 DQN이 못 찾은 것인가.
+  expressibility_check:
+    known_structural_gap: >-
+      규칙은 못 읽은 속성이면 어느 것이든 다시 묻는다. 매크로 '재확인'은 초점 속성 하나(이미 물은 속성 중
+      미결정 서비스 의존도 × (0.5 + 불확실성)이 가장 큰 것)에만 걸 수 있다.
+    scripted_policy: >-
+      macro_reask — 매크로 행동만 쓰는 손으로 쓴 정책. 초점 속성의 해석이 판단 불가이거나 신뢰도 < 0.3이고
+      슬롯이 남았으면 confirm, 아니면 ask_next, 물을 것이 없으면 recommend. LLM 재해석은 쓰지 않는다.
+    levels: [0.04, 0.1]
+    sets: ["train 진단용 2,000가구 (seed 20261129)", "val 보고용 2,000가구"]
+    metric: "recovered = (macro_reask − RL) / (규칙 − RL), 수준·집합별"
+    reading:
+      expressible: "recovered ≥ 0.8 → 매크로 행동으로 규칙 수준의 정책을 표현할 수 있다. DQN의 탐색·최적화 문제"
+      not_expressible: "recovered ≤ 0.2 → 행동 공간 설계 문제"
+      both: "그 사이 → 둘 다 기여"
