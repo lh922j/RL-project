@@ -133,3 +133,13 @@ confirm_cost_experiment:
     limitation: >-
       이탈을 고정 가산 비용으로 넣은 것은 임계값 규칙에 유리한 근사다. 실제 이탈은 확률적으로 에피소드가 끝나며
       남은 보상을 전부 잃는 것이라 재확인 누적에 따른 위험이 비선형이다. 확률적 이탈을 환경에 넣는 것은 향후 연구로 둔다.
+  # ── train 틀 진단 (2026-11-28, 실행 전 커밋) ──
+  # 질문: val에서 RL이 규칙보다 낮은 이유가 (가) DQN 학습 실패인가 (나) train → val 틀 이동인가.
+  train_diagnostic:
+    method: "새 학습 없이, 수준별 RL 체크포인트(5 seed)와 그 수준에서 고른 규칙을 train 틀에서 평가"
+    households: "train 2,000가구, seed 20261129 (규칙 튜닝에 쓴 가구와 다른 표본 — 규칙 쪽 선택 편향을 줄인다)"
+    references: ["못 읽을 때만 중형 LLM (tau 0.3, [medium])", "못 읽으면 다시 묻기 (tau 0.3, [confirm])"]
+    reading:
+      rl_at_least_rule: "gap_train(RL − 규칙)의 가구 bootstrap 구간이 0을 포함하거나 양수 → 최적화는 됐다. val 열세는 틀 이동 쪽"
+      rl_below_rule: "구간 상한 < 0 → train에서도 규칙보다 낮다. DQN 학습 문제 쪽"
+    caveat: "RL은 train 가구 전체에서 학습했으므로 이 평가는 RL에 유리하다 (학습 데이터 위 평가)"

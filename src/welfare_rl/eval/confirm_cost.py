@@ -131,6 +131,61 @@ def evaluate(level: float) -> None:
           f"gap {gap.mean():+.3f} [{ci[0]:+.3f}, {ci[1]:+.3f}] → {verdict}")
 
 
+def diagnose(level: float) -> None:
+    """train 틀에서 RL과 규칙을 나란히 평가한다 (train_diagnostic)."""
+    best = json.loads((OUT / f"tune_{level}.json").read_text())["best"]
+    report = GuardrailReport("agent", load_config()["agent"])
+    env = WelfareEnv(env_config(level, "train"), EnvData("train"))
+    rng = np.random.default_rng(SEED + 1)
+    hh = rng.choice(len(env.data.truth), size=N, replace=False)
+    seeds = rng.integers(1 << 31, size=N)
+    policies = {
+        "rule_tuned": make_cascade(best["tau"], tuple(best["steps"]), best["candidate_aware"],
+                                   best["max_reasks"]),
+        "rule_medium_only": make_cascade(0.3, ("medium",), False, 2),
+        "rule_confirm_only": make_cascade(0.3, ("confirm",), False, 2),
+    }
+    policies |= {r: load_policy(RUNS / f"cc{level}_s{i}" / "last.pt") for i, r in enumerate(RL_RUNS)}
+    rets = {name: np.array([run_episode(env, pol, int(h), int(s), report, name)["return"]
+                            for h, s in zip(hh, seeds)]) for name, pol in policies.items()}
+    rl = np.mean([rets[r] for r in RL_RUNS], axis=0)
+    brng = np.random.default_rng(0)
+    out = {"level": level, "returns": {k: float(v.mean()) for k, v in rets.items() if k not in RL_RUNS}}
+    out["returns"]["rl_mean"] = float(rl.mean())
+    out["returns"]["rl_by_seed"] = [float(rets[r].mean()) for r in RL_RUNS]
+    for ref in ("rule_tuned", "rule_medium_only", "rule_confirm_only"):
+        d = rl - rets[ref]
+        out[f"gap_vs_{ref}"] = {"mean": float(d.mean()), "ci95_household": boot_ci(d, brng)}
+    ci = out["gap_vs_rule_tuned"]["ci95_household"]
+    out["reading"] = "rl_below_rule" if ci[1] < 0 else "rl_at_least_rule"
+    (OUT / f"train_diag_{level}.json").write_text(json.dumps(out, ensure_ascii=False, indent=2))
+    print(f"[{level}] train: 규칙 {out['returns']['rule_tuned']:+.3f} / RL {rl.mean():+.3f} / "
+          f"gap {out['gap_vs_rule_tuned']['mean']:+.3f} [{ci[0]:+.3f}, {ci[1]:+.3f}] → {out['reading']}")
+
+
+def diagnose_report() -> None:
+    sp = spec()
+    order = sp["levels"]["realistic"] + sp["levels"]["stress"]
+    lines = ["# train 틀 진단 (자동 생성 — 새 학습 없음)", "",
+             "규칙: `configs/posthoc.yaml` [confirm_cost_experiment.train_diagnostic] (실행 전 커밋).",
+             "RL은 train 가구에서 학습했으므로 train 평가는 RL에 유리하다.", "",
+             "| 재확인 비용 | 튜닝한 규칙 train | RL train | 차이 [가구 bootstrap] | 읽기 | 튜닝한 규칙 val | RL val | 못 읽을 때만 중형 train | 다시 묻기만 train |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    reading = {"rl_below_rule": "train에서도 규칙보다 낮음 (학습 문제 쪽)",
+               "rl_at_least_rule": "train에서는 규칙 이상 (틀 이동 쪽)"}
+    for lv in order:
+        t = json.loads((OUT / f"train_diag_{lv}.json").read_text())
+        v = json.loads((OUT / f"result_{lv}.json").read_text())["returns"]
+        g = t["gap_vs_rule_tuned"]
+        r = t["returns"]
+        lines.append(f"| {lv} | {r['rule_tuned']:+.3f} | {r['rl_mean']:+.3f} | {g['mean']:+.3f} "
+                     f"[{g['ci95_household'][0]:+.3f}, {g['ci95_household'][1]:+.3f}] | {reading[t['reading']]} | "
+                     f"{v['rule_tuned']:+.3f} | {v['rl_mean']:+.3f} | {r['rule_medium_only']:+.3f} | "
+                     f"{r['rule_confirm_only']:+.3f} |")
+    Path("docs/confirm_cost_train_diagnostic.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 LABELS = {"rl_wins": "RL 우세", "rule_wins": "규칙 우세", "unclear": "우열 불명"}
 
 
@@ -212,11 +267,15 @@ def report() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["tune", "evaluate", "report"])
+    ap.add_argument("command", choices=["tune", "evaluate", "report", "diagnose", "diagnose-report"])
     ap.add_argument("--level", type=float)
     args = ap.parse_args()
     if args.command == "report":
         report()
+    elif args.command == "diagnose":
+        diagnose(args.level)
+    elif args.command == "diagnose-report":
+        diagnose_report()
     elif args.command == "tune":
         tune(args.level)
     else:
