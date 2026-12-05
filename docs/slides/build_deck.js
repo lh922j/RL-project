@@ -11,15 +11,15 @@ const OUT = process.argv[2];
 const ONLY = process.argv[3] ? Number(process.argv[3]) : null;
 
 // Tailwind 색: slate-900 0F172A, slate-800 1E293B, slate-100 F1F5F9, slate-600 475569, slate-500 64748B,
-// rose-300 FDA4AF, rose-100 FFE4E6, rose-800 9F1239, crimson DC143C
+// 강조색은 채도를 낮춘 로즈: B4485A (본색), 8A2F40 (짙은), F3B8C0 (옅은), FBECEE (바탕 틴트)
 const THEME = {
   name: "Welfare RL Crimson",
   headFontFace: "Pretendard",
   bodyFontFace: "Pretendard",
   colors: {
     dk1: "0F172A", lt1: "FFFFFF", dk2: "1E293B", lt2: "F1F5F9",
-    accent1: "DC143C", accent2: "475569", accent3: "64748B", accent4: "FDA4AF",
-    accent5: "FFE4E6", accent6: "9F1239", hlink: "DC143C", folHlink: "64748B",
+    accent1: "B4485A", accent2: "475569", accent3: "64748B", accent4: "F3B8C0",
+    accent5: "FBECEE", accent6: "8A2F40", hlink: "B4485A", folHlink: "64748B",
   },
 };
 const H = THEME.colors; // hex만 받는 곳(차트·그림자)에 쓴다
@@ -33,10 +33,10 @@ const C = pres.SchemeColor;
 const DECK = "복지서비스 자격 탐색 에이전트";
 
 pres.defineSlideMaster({
-  title: "TITLE", background: { color: C.text1 },
+  title: "TITLE", background: { color: SLATE50 },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: 0.8, y: 1.95, w: 11.7, h: 1.3, fontSize: 46, bold: true, color: C.background1, align: "left", valign: "bottom", margin: 0 }, text: "" } },
-    { placeholder: { options: { name: "body", type: "body", x: 0.8, y: 3.45, w: 11.7, h: 0.8, fontSize: 22, color: SLATE400, align: "left", valign: "top", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "title", type: "title", x: 0.8, y: 1.95, w: 11.7, h: 1.3, fontSize: 46, bold: true, color: C.text1, align: "left", valign: "bottom", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: 0.8, y: 3.45, w: 11.7, h: 0.8, fontSize: 22, color: C.accent3, align: "left", valign: "top", margin: 0 }, text: "" } },
   ],
 });
 pres.defineSlideMaster({
@@ -118,11 +118,11 @@ add("title", "TITLE", (s, m) => {
   const steps = ["질문", "해석", "재확인", "추천"];
   steps.forEach((t, i) => {
     const x = 0.8 + i * 2.05;
-    s.addShape(pres.ShapeType.roundRect, { x, y: 4.75, w: 1.75, h: 0.62, rectRadius: 0.31, fill: { color: i === 3 ? C.accent1 : C.text2 }, line: { color: i === 3 ? C.accent1 : C.accent3, width: 0.75 }, objectName: `step-${i}` });
-    txt(s, t, { x, y: 4.75, w: 1.75, h: 0.62, align: "center", valign: "middle", fontSize: 18, bold: true, color: C.background1 });
-    if (i < steps.length - 1) txt(s, "›", { x: x + 1.75, y: 4.75, w: 0.3, h: 0.62, align: "center", valign: "middle", fontSize: 22, color: C.accent4 });
+    s.addShape(pres.ShapeType.roundRect, { x, y: 4.75, w: 1.75, h: 0.62, rectRadius: 0.31, fill: { color: i === 3 ? C.accent1 : C.background1 }, line: { color: i === 3 ? C.accent1 : SLATE200, width: 0.75 }, objectName: `step-${i}` });
+    txt(s, t, { x, y: 4.75, w: 1.75, h: 0.62, align: "center", valign: "middle", fontSize: 18, bold: true, color: i === 3 ? C.background1 : C.text1 });
+    if (i < steps.length - 1) txt(s, "›", { x: x + 1.75, y: 4.75, w: 0.3, h: 0.62, align: "center", valign: "middle", fontSize: 22, color: C.accent1 });
   });
-  txt(s, "학번 / 성명", { x: 0.8, y: 6.3, w: 11.7, h: 0.4, fontSize: 16, color: SLATE400 });
+  txt(s, "학번 / 성명", { x: 0.8, y: 6.3, w: 11.7, h: 0.4, fontSize: 16, color: C.accent3 });
   s.addNotes("안녕하세요. 복지서비스 자격 탐색 에이전트 프로젝트를 발표하겠습니다. 시민에게 질문을 하고, 자유롭게 말한 답변을 해석해서, 받을 수 있는 복지서비스를 추천하는 에이전트입니다. 이 과정의 결정을 강화학습으로 학습시켰고, 그다음 강화학습이 정말 필요했는지를 엄격하게 검증했습니다.");
 });
 
@@ -1156,7 +1156,7 @@ add("toc_short", "CONTENT", (s) => {
     ["문제 정의", "개요와 목적 · 네 가지 결정이 이어지는 순차 결정 문제"],
     ["MDP와 환경", "상태 · 행동 · 보상 · 환경을 만든 파이프라인"],
     ["학습과 평가", "축소판에서 알고리즘 검증 · test 결과 · 더 단순한 정책과 비교"],
-    ["진단과 개선", "시연으로 DQN 수리 · Actor-Critic · 종합"],
+    ["진단과 개선", "시연으로 DQN 수리 · Actor-Critic · 에피소드 예시 · 종합"],
     ["결론", "결론과 한계 · 부록(상세 자료)"],
   ];
   toc.forEach(([h, d], i) => {
@@ -1190,17 +1190,17 @@ const ORDER_FULL = [
   [7, "fix_dqn", "DQN 수리"], [7, "ac", "Actor-Critic"], [7, "curves", "학습 곡선"], [7, "episode", "에피소드 예시"], [7, "rank", "종합"],
   [8, "concl", "결론과 한계"], [8, "future", "향후 연구"], [8, "refs", "참고문헌"],
 ];
-// 10분 버전: 본문 13장(대본은 SHORT_NOTES) + 부록(대본 없음)
+// 10분 버전: 본문 14장(대본은 SHORT_NOTES, 약 8분) + 부록(대본 없음)
 const ORDER_SHORT = [
   [0, "title"], [0, "toc_short"],
   [1, "overview", "개요와 목적"], [1, "decisions", "순차 결정 문제"],
   [2, "mdp", "상태 · 행동 · 보상"], [2, "pipeline", "환경 파이프라인"],
   [3, "ladder", "구현 검증"], [3, "r_base", "test 결과"], [3, "r_simple", "더 단순한 정책과 비교"],
-  [4, "fix_dqn", "DQN 수리"], [4, "ac", "Actor-Critic"], [4, "rank", "종합"],
+  [4, "fix_dqn", "DQN 수리"], [4, "ac", "Actor-Critic"], [4, "episode", "에피소드 예시"], [4, "rank", "종합"],
   [5, "concl", "결론과 한계"],
   [0, "appendix"],
   ...["bg", "ref1", "ref2", "approach", "mdp_action", "mdp_reward", "data", "harness", "s1rules", "s2hh", "s3ans", "s4parser",
-    "why", "hyper", "r_behavior", "sweep", "evalproc", "r_cost", "r_flip", "r_diag", "curves", "episode", "future", "refs"].map((k) => [6, k, ""]),
+    "why", "hyper", "r_behavior", "sweep", "evalproc", "r_cost", "r_flip", "r_diag", "curves", "future", "refs"].map((k) => [6, k, ""]),
 ];
 const SHORT_NOTES = {
   title: "안녕하세요. 복지서비스 자격 탐색 에이전트 프로젝트를 발표하겠습니다. 시민에게 질문하고, 말로 한 답을 해석해서, 받을 수 있는 복지서비스를 추천하는 에이전트를 강화학습으로 만들었습니다.",
@@ -1214,6 +1214,7 @@ const SHORT_NOTES = {
   r_simple: "그런데 baseline이 약했던 것은 아닌지 확인하려고 규칙을 튜닝했더니, 못 읽으면 다시 묻는 단순한 규칙이 DQN보다 높았습니다. DQN과 똑같은 행동만 쓰는 정책을 손으로 써도 DQN보다 높았습니다. 행동 공간은 충분한데 DQN이 그 정책을 찾지 못한 것, 즉 학습 문제라고 진단했습니다.",
   fix_dqn: "이 진단을 실제로 고쳐 봤습니다. 손으로 쓴 정책의 시연을 버퍼에 넣고 마진 손실을 더하자, DQN이 마이너스 0.44에서 마이너스 0.22로 회복했습니다. 탐색 일정만 바꾼 경우는 효과가 없었습니다. 탐색을 더 하는 것으로는 풀리지 않았고, 좋은 출발점을 주자 풀렸습니다.",
   ac: "다음으로 정책을 직접 학습하는 Actor-Critic을 시도했습니다. 시연 없이 처음부터 학습했는데, 평균 보상이 마이너스 0.09로 DQN은 물론 튜닝한 규칙보다도 높았습니다. 놓친 지원이 가구당 0.60개에서 0.29개로 줄었는데, 놓친 지원에 두 배 벌점을 준 보상 설계와 맞는 방향입니다. 다만 seed 편차가 크고, 답변 틀 단위로는 대부분 동률이라 확정하지는 않았습니다.",
+  episode: "학습된 정책이 실제로 움직이는 모습입니다. 67세 1인 가구인데, 배우자 질문에 '각자의 삶을 살아가고 있어요'라는 답이 와서 규칙 해석기가 읽지 못했습니다. 정책은 두 번 다시 묻고, 그래도 안 되자 가장 싼 1.7B 모델로 다시 읽은 뒤 추천해서 자격 서비스 열한 개를 모두 맞췄습니다. 이때 1.7B 모델이 답을 잘못 읽었는데, 로컬 LLM의 오독이 실제로 일어난다는 것도 보여 줍니다.",
   rank: "종합입니다. seed를 열 개로 늘려도 Actor-Critic의 평균은 규칙보다 높았고, 재확인 비용을 0.1과 0.2로 바꿔도 DQN보다 높고 규칙 이상이었습니다. 이 개선 실험들은 앞의 결과를 본 뒤에 설계한 val 탐색이고, test로는 확인하지 않았습니다.",
   concl: "결론입니다. 가치 기반 DQN은 단순 규칙을 넘지 못했고, Actor-Critic은 평균에서 규칙을 넘었지만 지금의 답변 틀 수로는 우열을 확정할 수 없습니다. 같은 문제에서도 학습 방법에 따라 결과가 크게 달라진다는 것을 배웠습니다. 앞으로는 답변 틀을 늘린 새 평가 세트에서 이 결과를 확증하고, Actor-Critic의 편차를 줄이겠습니다. 뒤의 부록에 상세 자료가 있습니다. 감사합니다.",
 };
