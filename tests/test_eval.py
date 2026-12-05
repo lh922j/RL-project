@@ -50,7 +50,7 @@ def test_dqn_learning_step_runs(env):
         obs = obs2
         if term or trunc:
             obs, info = env.reset()
-    _, _, _, s2, _, m2, _ = buf.sample(16)
+    _, _, _, s2, _, m2, _, _ = buf.sample(16)
     assert masked_argmax(net(s2), m2).shape == (16,)
     assert bool(m2[torch.arange(16), masked_argmax(net(s2), m2)].all())
     env.reset(seed=1)
