@@ -1,0 +1,73 @@
+---
+config:
+  layout: elk
+  flowchart:
+    wrappingWidth: 260
+    nodeSpacing: 22
+    rankSpacing: 46
+  theme: base
+  themeVariables:
+    fontFamily: "Pretendard"
+    fontSize: 22px
+    primaryColor: "#FFFFFF"
+    primaryBorderColor: "#CBD5E1"
+    primaryTextColor: "#0F172A"
+    lineColor: "#94A3B8"
+    clusterBkg: "#F8FAFC"
+    clusterBorder: "#E2E8F0"
+---
+flowchart LR
+
+  subgraph SRC["원천 데이터"]
+    PER["합성 페르소나<br/>11만 명"]
+    STAT["공식 통계"]
+    API["복지서비스 API<br/>461개"]
+  end
+
+  subgraph OUT["가공 · 산출"]
+    ANS["답변 3,888문장<br/>해석기 3종 캐싱"]
+    HOUSE["가구 11만<br/>통계 보정"]
+    RULES["규칙 34개<br/>원문 인용"]
+  end
+
+  ENV["MDP 시뮬레이터<br/>상태 · 행동 · 보상"]
+
+  subgraph TRAIN["학습"]
+    BASE["비교 정책"]
+    DQN["DQN"]
+    AC["Actor-Critic"]
+  end
+
+  subgraph EVALG["평가"]
+    VAL["val 평가<br/>모델 선택"]
+    TEST["test 1회<br/>→ 잠금"]
+  end
+
+  LUNA["사후 확인<br/>상용 해석기 Luna"]
+
+  PER --> ANS
+  PER --> HOUSE
+  STAT --> HOUSE
+  API --> RULES
+  ANS --> ENV
+  HOUSE --> ENV
+  RULES --> ENV
+  ENV --> BASE --> VAL
+  ENV --> DQN --> VAL
+  ENV --> AC --> VAL
+  VAL --> TEST
+  ANS -.-> LUNA
+
+  classDef src fill:#F1F5F9,stroke:#CBD5E1,color:#0F172A;
+  classDef node fill:#FFFFFF,stroke:#CBD5E1,color:#0F172A;
+  classDef gate fill:#FBECEE,stroke:#B4485A,stroke-width:2px,color:#0F172A;
+  classDef env fill:#1E293B,stroke:#1E293B,color:#FFFFFF;
+  classDef key fill:#B4485A,stroke:#B4485A,color:#FFFFFF;
+  classDef post fill:#FFFFFF,stroke:#B4485A,color:#8A2F40,stroke-dasharray: 6 4;
+
+  class PER,STAT,API src;
+  class HOUSE,BASE,DQN,AC node;
+  class ANS,RULES,VAL gate;
+  class ENV env;
+  class TEST key;
+  class LUNA post;

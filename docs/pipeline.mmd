@@ -1,0 +1,97 @@
+---
+config:
+  layout: elk
+  flowchart:
+    wrappingWidth: 320
+    nodeSpacing: 30
+    rankSpacing: 60
+  theme: base
+  themeVariables:
+    fontFamily: "Pretendard"
+    fontSize: 16px
+    primaryColor: "#FFFFFF"
+    primaryBorderColor: "#CBD5E1"
+    primaryTextColor: "#0F172A"
+    lineColor: "#94A3B8"
+    clusterBkg: "#F8FAFC"
+    clusterBorder: "#E2E8F0"
+---
+flowchart LR
+
+  subgraph SRC["① 원천 데이터"]
+    API["복지서비스 OpenAPI<br/>중앙부처 461개"]
+    STAT["공식 통계<br/>중위소득 · 주거 · 출생"]
+    PER["합성 페르소나<br/>11만 명"]
+  end
+
+  subgraph PREP["② 가공"]
+    TRI["판정 가능<br/>서비스 분류"]
+    HH["가구 속성 보강<br/>통계 보정"]
+    GEN["답변 틀 생성<br/>로컬 LLM · Gemma 4"]
+    REN["숫자 렌더링<br/>코드가 값을 채움"]
+  end
+
+  subgraph OUT["③ 산출"]
+    RULES["규칙 34개<br/>원문 인용"]
+    HOUSE["가구 11만<br/>70 · 15 · 15 분할"]
+    CORPUS["답변 3,888문장<br/>정답 라벨 보장"]
+    PARSE["해석기 출력 캐싱<br/>규칙 · 로컬 1.7B · 8B"]
+  end
+
+  subgraph ENVG["④ 환경"]
+    S1["축소판 MDP<br/>DP 최적값으로 검증"]
+    ENV["MDP 시뮬레이터<br/>관측 589차원<br/>매크로 행동 6개"]
+  end
+
+  subgraph TRAIN["⑤ 학습"]
+    BASE["비교 정책<br/>greedy · VoI · cascade"]
+    DQN["DQN<br/>+ 시연 학습"]
+    AC["Actor-Critic"]
+  end
+
+  subgraph EVALG["⑥ 평가"]
+    VAL["val 평가<br/>모델 선택"]
+    TEST["test 1회 평가<br/>→ 잠금"]
+    VER["코드가 판정<br/>사전 등록 기준"]
+  end
+
+  subgraph POST["⑦ 사후 확인"]
+    LUNA["상용 해석기<br/>GPT-5.6 Luna"]
+    CHK["규칙 → Luna → 다시 묻기<br/>새 학습 없이 val 평가"]
+  end
+
+  API --> TRI --> RULES
+  STAT --> HH
+  PER --> HH --> HOUSE
+  PER --> GEN --> REN --> CORPUS --> PARSE
+
+  RULES --> S1
+  RULES --> ENV
+  HOUSE --> ENV
+  PARSE --> ENV
+
+  S1 -.->|구현 검증| DQN
+  ENV --> BASE
+  ENV --> DQN
+  ENV --> AC
+
+  BASE --> VAL
+  DQN --> VAL
+  AC --> VAL
+  VAL --> TEST --> VER
+
+  CORPUS -.-> LUNA -.-> CHK
+
+  classDef src fill:#F1F5F9,stroke:#CBD5E1,color:#0F172A;
+  classDef node fill:#FFFFFF,stroke:#CBD5E1,color:#0F172A;
+  classDef gate fill:#FBECEE,stroke:#B4485A,stroke-width:2px,color:#0F172A;
+  classDef env fill:#1E293B,stroke:#1E293B,color:#FFFFFF;
+  classDef key fill:#B4485A,stroke:#B4485A,color:#FFFFFF;
+  classDef post fill:#FFFFFF,stroke:#B4485A,color:#8A2F40,stroke-dasharray: 6 4;
+
+  class API,PER,STAT src;
+  class TRI,HH,REN,HOUSE,CORPUS,S1,BASE,DQN,AC,VER node;
+  class RULES,GEN,PARSE,VAL gate;
+  class ENV env;
+  class TEST key;
+  class LUNA,CHK post;

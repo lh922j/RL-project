@@ -107,6 +107,7 @@ const BORDER = { type: "solid", color: SLATE200, pt: 0.75 };
 // 차트 뒤 흰 카드
 const chartCard = (s, x, y, w, h, name) => card(s, x, y, w, h, "white", name);
 
+const PIPE_RATIO = 964 / 3136; // docs/figures/pipeline_slide.png 의 세로/가로
 const slides = [];
 const add = (key, master, build) => slides.push({ key, master, build });
 
@@ -337,52 +338,29 @@ add("data", "CONTENT", (s, m) => {
 add("pipeline", "CONTENT", (s, m) => {
   header(s, m);
   s.addText("전체 파이프라인 구조", { placeholder: "title" });
-  const COLS = [[0.6, 2.05], [2.95, 2.05], [5.3, 2.05], [7.75, 1.95], [10.1, 2.63]];
-  ["원천 데이터", "가공", "산출", "환경", "학습·평가"].forEach((t, i) => {
-    txt(s, t, { x: COLS[i][0], y: 1.62, w: COLS[i][1], h: 0.3, fontSize: 12, bold: true, color: C.accent3, align: "center", valign: "middle" });
-  });
-  const ROWS = [2.05, 3.3, 4.55], BH = 0.95;
-  const box = (ci, ri, t, o = {}) => {
-    const [x, w] = COLS[ci], y = ROWS[ri], h = o.h || BH;
-    card(s, x, y, w, h, o.kind || "white", o.name || `node-${ci}-${ri}`);
-    txt(s, t, { x: x + 0.12, y, w: w - 0.24, h, align: "center", valign: "middle", fontSize: 14, bold: !!o.bold,
-      color: o.kind === "crimson" || o.kind === "dark" ? C.background1 : C.text1 });
-    if (o.gate) pill(s, o.gate, x + w - 1.45, y - 0.15, 1.4, { h: 0.28, fontSize: 10, fill: C.accent1, color: C.background1, name: "gate" });
-  };
-  const rowsDef = [
-    ["복지서비스 API\n461개", "판정 가능\n서비스 분류", ["규칙 34개\n원문 인용", "규칙 가드레일"]],
-    ["페르소나 11만\n+ 공식 통계", "가구 속성 보강\n통계 보정", ["가구 11만\n70/15/15 분할", null]],
-    [["Gemma 4\n답변 틀 생성", "답변 가드레일"], "숫자 렌더링\n3,888문장", ["해석기 3종\n출력 캐싱", "해석기 가드레일"]],
+  // 그림 원본: docs/pipeline_slide.mmd (Mermaid) → docs/figures/pipeline_slide.png. 상세판은 docs/pipeline.mmd
+  card(s, 0.6, 1.62, 12.13, 4.08, "white", "pipeline-card");
+  s.addImage({ path: path.join(__dirname, "..", "figures", "pipeline_slide.png"), x: 0.8, y: 1.78, w: 11.73, h: 11.73 * PIPE_RATIO,
+    altText: "원천 데이터에서 가공·산출, MDP 시뮬레이터, 학습, 평가로 이어지는 파이프라인과 사후 확인", objectName: "pipeline-image" });
+  const legend = [
+    ["붉은 테두리", "가드레일이 걸린 단계", "gate"],
+    ["짙은 상자", "학습 중 LLM 호출 없음", "dark"],
+    ["붉게 채운 상자", "한 번만 평가하고 잠금", "key"],
+    ["점선 상자", "결과를 본 뒤의 사후 확인", "post"],
   ];
-  rowsDef.forEach((r, ri) => {
-    r.forEach((c, ci) => {
-      const [t, gate] = Array.isArray(c) ? c : [c, null];
-      box(ci, ri, t, { gate, kind: ci === 0 ? "tint" : "white" });
-      if (ci < 2) arrow(s, COLS[ci][0] + COLS[ci][1] + 0.03, ROWS[ri] + BH / 2, 0.24, 0);
-    });
-    arrow(s, 7.38, ROWS[ri] + BH / 2, 0.34, 0, H.accent1);
+  card(s, 0.6, 5.88, 12.13, 0.78, "white", "legend-card");
+  legend.forEach(([h, d, kind], i) => {
+    const x = 0.85 + i * 3.0;
+    const fill = { gate: C.accent5, dark: C.text2, key: C.accent1, post: C.background1 }[kind];
+    s.addShape(pres.ShapeType.roundRect, { x, y: 6.1, w: 0.34, h: 0.34, rectRadius: 0.05, fill: { color: fill },
+      line: { color: kind === "dark" ? C.text2 : C.accent1, width: 1.5, dashType: kind === "post" ? "dash" : "solid" }, objectName: `legend-swatch-${i + 1}` });
+    txt(s, [{ text: h + "  ", options: { bold: true, fontSize: 12.5 } }, { text: d, options: { fontSize: 11.5, color: C.accent3 } }],
+      { x: x + 0.45, y: 5.88, w: 2.5, h: 0.78, valign: "middle" });
   });
-  // 환경
-  const ey = ROWS[0], eh = ROWS[2] + BH - ROWS[0];
-  card(s, 7.75, ey, 1.95, eh, "dark", "env");
-  txt(s, [
-    { text: "MDP 시뮬레이터", options: { bold: true, fontSize: 16, breakLine: true, paraSpaceAfter: 10 } },
-    { text: "상태 · 행동 · 보상", options: { fontSize: 14, color: C.accent4, breakLine: true, paraSpaceAfter: 10 } },
-    { text: "학습 중", options: { fontSize: 14, color: SLATE400, breakLine: true } },
-    { text: "LLM 호출 없음", options: { fontSize: 14, color: SLATE400 } },
-  ], { x: 7.9, y: ey, w: 1.65, h: eh, align: "center", valign: "middle", color: C.background1 });
-  arrow(s, 9.73, ROWS[0] + BH / 2, 0.34, 0, H.accent1);
-  box(4, 0, "baseline 5종 · DQN 학습", { bold: true });
-  box(4, 1, "val 평가 · 모델 선택", { gate: "에이전트 가드레일" });
-  box(4, 2, "test 1회 평가 → 잠금", { kind: "crimson", bold: true });
-  arrow(s, 11.415, ROWS[0] + BH + 0.03, 0, 0.24);
-  arrow(s, 11.415, ROWS[1] + BH + 0.03, 0, 0.24);
-  pill(s, "사후 확인: 상용 해석기(GPT-5.6 Luna)로도 읽힘", 4.35, 5.5, 3.35, { h: 0.28, fontSize: 10, fill: C.text2, color: C.background1, name: "luna-branch" });
-  card(s, 0.6, 5.85, 12.13, 0.8, "white", "runner");
-  pill(s, "하네스 러너", 0.85, 6.1, 1.3, { name: "runner-pill" });
-  txt(s, "단위 테스트 → 단계 실행 → 게이트 확인. 게이트에 걸리면 그 자리에서 멈춥니다. 해석기 출력은 미리 캐싱해 학습은 빠르고 재현 가능합니다.", { x: 2.35, y: 5.85, w: 10.2, h: 0.8, fontSize: 14, valign: "middle", color: C.accent2 });
-  s.addNotes("이 데이터들이 어떻게 엮이는지 전체 파이프라인으로 보겠습니다. 왼쪽부터 원천 데이터, 가공, 산출, 환경, 학습과 평가 순서입니다. 위 줄은 서비스입니다. 복지서비스 공공 API에서 461개를 받아, 판정 가능한 서비스를 골라 34개를 규칙으로 옮겼습니다. 가운데 줄은 가구입니다. 합성 페르소나 11만 명에 가구 정보를 보강하고 공식 통계로 보정했습니다. 아래 줄은 답변입니다. LLM이 답변 틀을 만들고, 코드가 숫자를 채워 3,888문장을 만든 뒤, 해석기 세 종류의 출력을 미리 캐싱했습니다. 이 세 줄이 MDP 시뮬레이터로 모이고, baseline과 DQN을 학습해 val에서 고른 뒤, test는 딱 한 번 평가하고 잠갔습니다. 빨간 표시가 가드레일이 걸린 지점이고, 하네스 러너가 단계를 차례로 실행하면서 게이트에서 멈춥니다. 이제 이 단계들을 하나씩 따라가 보겠습니다.");
+  s.addNotes("이 데이터들이 어떻게 엮이는지 전체 파이프라인으로 보겠습니다. 왼쪽에서 오른쪽으로 원천 데이터, 가공과 산출, 환경, 학습, 평가 순서입니다. 윗줄은 서비스입니다. 복지서비스 공공 API에서 461개를 받아 34개를 규칙으로 옮겼습니다. 가운뎃줄은 답변입니다. 합성 페르소나를 바탕으로 로컬 LLM이 답변 틀을 만들고, 코드가 숫자를 채워 3,888문장을 만든 뒤, 해석기 세 종류의 출력을 미리 캐싱했습니다. 아랫줄은 가구입니다. 합성 페르소나 11만 명에 가구 정보를 보강하고 공식 통계로 보정했습니다. 이 세 줄이 MDP 시뮬레이터로 모이고, 비교 정책과 DQN, Actor-Critic을 학습해 val에서 고른 뒤, test는 딱 한 번 평가하고 잠갔습니다. 붉은 테두리가 가드레일이 걸린 단계이고, 점선 상자는 결과를 본 뒤에 추가한 사후 확인입니다. 이제 이 단계들을 하나씩 따라가 보겠습니다.");
 });
+
+
 
 // 5 ── 2. 하네스 ────────────────────────────────────────────────────
 add("harness", "CONTENT", (s, m) => {
@@ -1284,7 +1262,7 @@ const SHORT_NOTES = {
   overview: "먼저 목적입니다. 우리나라 복지는 본인이 신청해야 받는 구조인데, 조건이 복잡해서 몰라서 못 받는 경우가 생깁니다. 그래서 왼쪽 그림처럼 에이전트가 질문과 해석, 재확인을 거쳐 자격 서비스를 추천하도록 했습니다. 목적은 오른쪽의 세 가지입니다. 실제 공공 규칙으로 시뮬레이터를 만들고, 강화학습으로 결정을 학습하고, 그것이 정말 필요한지 검증하는 것입니다.",
   decisions: "중앙부처 복지서비스만 461개이고, 시민의 답은 '한 200 좀 넘어요'처럼 자유로운 말입니다. 그래서 에이전트는 오른쪽의 네 가지를 결정해야 합니다. 무엇을 물을지, 어떤 해석기로 읽을지, 다시 물을지, 언제 멈추고 추천할지입니다. 앞의 결정이 뒤의 선택지를 바꾸고 보상은 대화가 끝나야 나오기 때문에 강화학습으로 다뤘습니다. 이 연구의 전제는, 해석 수단마다 비용과 정확도가 다르다는 것입니다.",
   mdp: "여기서부터 방법론입니다. 먼저 이 문제를 MDP로 정의했습니다. 왼쪽이 상태입니다. 답변과 해석 결과, 서비스별 판정을 담은 589차원 관측이고, 실제 값은 보이지 않는 부분 관측 문제입니다. 가운데가 행동입니다. 처음에는 98개였는데 학습에 실패해서, 다음 질문, 1.7B 모델이나 8B 모델로 다시 읽기, 다시 묻기, 추천과 이관의 매크로 여섯 개로 줄였습니다. 오른쪽이 보상입니다. 추천이 얼마나 맞았는지로 주고, 놓친 지원에는 두 배의 벌점을, 질문과 해석에는 비용을 줍니다.",
-  pipeline: "학습 환경은 이 파이프라인으로 만들었습니다. 윗줄은 서비스로, 공공 API의 461개 중 34개를 규칙으로 옮겼습니다. 가운뎃줄은 가구로, 합성 페르소나 11만 가구를 공식 통계로 보정했습니다. 아랫줄은 답변으로, 로컬 LLM이 말투만 쓰고 숫자는 코드가 채워 정답을 보장했습니다. 해석기는 로컬 모델 두 개로, 답을 만든 모델과 계열을 달리했습니다. 붉은 표시가 가드레일이고, test는 한 번만 평가하고 잠갔습니다.",
+  pipeline: "학습 환경은 이 파이프라인으로 만들었습니다. 윗줄은 서비스로, 공공 API의 461개 중 34개를 규칙으로 옮겼습니다. 가운뎃줄은 답변으로, 로컬 LLM이 말투만 쓰고 숫자는 코드가 채워 정답을 보장했습니다. 아랫줄은 가구로, 합성 페르소나 11만 가구를 공식 통계로 보정했습니다. 해석기는 로컬 모델 두 개로, 답을 만든 모델과 계열을 달리했습니다. 붉은 테두리가 가드레일이고, test는 선택에 쓰이지 않도록 한 번만 평가하고 잠갔습니다.",
   ladder: "학습 전에 구현부터 검증했습니다. 정답을 아는 축소판에서, 그래프의 검은 선이 동적 계획법으로 구한 최적값입니다. 정책 반복과 가치 반복은 이 값에 정확히 일치했고, Sarsa와 Q-learning 같은 표본 기반 방법도 3.4퍼센트 이내로 수렴했습니다. 본 환경은 관측이 589차원이라 DQN을 썼습니다.",
   r_base: "이제 결과입니다. test 1만 가구에서, 그래프의 붉은 막대가 매크로 DQN이고 마이너스 0.28입니다. 사전에 지정한 규칙들보다 높았고, 답변 틀 19개 전부에서 높았습니다. 다만 비용을 줄인다는 사전 가설은 미달이었습니다.",
   r_simple: "다음으로 DQN의 약점을 찾으려고 더 강한 비교 대상을 세웠습니다. 위의 세 숫자를 보시면, 못 읽으면 다시 묻는 단순한 규칙이 마이너스 0.19, DQN과 똑같은 행동만 쓰도록 손으로 쓴 정책이 마이너스 0.24로, 둘 다 DQN의 마이너스 0.44보다 높았습니다. 행동 공간은 충분한데 DQN이 그 정책을 찾지 못한 학습 문제라고 진단했고, 실제로 그 정책의 시연을 주자 DQN은 마이너스 0.22까지 회복했습니다.",
