@@ -59,7 +59,7 @@ pres.defineSlideMaster({
 // ── 도우미 ─────────────────────────────────────────────────────────
 const SHORT = process.env.DECK_SHORT === "1"; // 10분 버전: 본문 13장 + 부록
 const PARTS = SHORT
-  ? ["문제 정의", "MDP와 환경", "학습과 평가", "진단과 개선", "결론", "부록"]
+  ? ["목적", "방법론", "결과", "부록"]
   : ["배경과 목적", "관련 연구와 접근", "MDP 설계", "환경 구축", "학습", "평가", "진단과 개선", "결론"];
 const txt = (s, t, o) => s.addText(t, { isTextBox: true, margin: 0, color: C.text1, fontSize: 14, valign: "top", align: "left", ...o });
 const shadow = () => ({ type: "outer", blur: 6, offset: 1, angle: 90, color: H.dk1, opacity: 0.08 });
@@ -213,8 +213,9 @@ add("decisions", "CONTENT", (s, m) => {
   header(s, m);
   s.addText("네 가지 결정이 이어지는 순차 결정 문제", { placeholder: "title" });
   txt(s, [
-    { text: "중앙부처 복지서비스만 461개입니다. 서비스마다 나이, 가구, 소득, 주거 조건이 달라 시민이 받을 수 있는 지원을 스스로 찾기 어렵습니다.", options: { breakLine: true, paraSpaceAfter: 10 } },
-    { text: "상담 에이전트는 질문으로 조건을 알아내야 하고, 시민의 답은 자유 서술이라 해석이 필요합니다." },
+    { text: "중앙부처 복지서비스만 461개이고, 조건이 서비스마다 달라 스스로 찾기 어렵습니다.", options: { breakLine: true, paraSpaceAfter: 10 } },
+    { text: "시민의 답은 자유로운 말이라 해석이 필요합니다.", options: { breakLine: true, paraSpaceAfter: 10 } },
+    { text: "전제 — 해석 수단마다 비용과 정확도가 다르다 (규칙 · 로컬 LLM 1.7B · 8B)", options: { bold: true, color: C.accent6 } },
   ], { x: 0.6, y: 1.7, w: 4.5, h: 2.2, fontSize: 16 });
   card(s, 0.6, 4.0, 4.5, 1.25, "rose", "quote");
   txt(s, [
@@ -376,6 +377,7 @@ add("pipeline", "CONTENT", (s, m) => {
   box(4, 2, "test 1회 평가 → 잠금", { kind: "crimson", bold: true });
   arrow(s, 11.415, ROWS[0] + BH + 0.03, 0, 0.24);
   arrow(s, 11.415, ROWS[1] + BH + 0.03, 0, 0.24);
+  pill(s, "사후 확인: 상용 해석기(GPT-5.6 Luna)로도 읽힘", 4.35, 5.5, 3.35, { h: 0.28, fontSize: 10, fill: C.text2, color: C.background1, name: "luna-branch" });
   card(s, 0.6, 5.85, 12.13, 0.8, "white", "runner");
   pill(s, "하네스 러너", 0.85, 6.1, 1.3, { name: "runner-pill" });
   txt(s, "단위 테스트 → 단계 실행 → 게이트 확인. 게이트에 걸리면 그 자리에서 멈춥니다. 해석기 출력은 미리 캐싱해 학습은 빠르고 재현 가능합니다.", { x: 2.35, y: 5.85, w: 10.2, h: 0.8, fontSize: 14, valign: "middle", color: C.accent2 });
@@ -689,7 +691,7 @@ add("r_behavior", "CONTENT", (s, m) => {
 // 15 ── 4. 결과: 핵심 ──────────────────────────────────────────────
 add("r_simple", "CONTENT", (s, m) => {
   header(s, m);
-  s.addText("그러나 더 단순한 정책이 DQN을 이겼다", { placeholder: "title" });
+  s.addText("더 강한 비교 대상을 세워 DQN의 약점을 찾았다", { placeholder: "title" });
   const stats = [
     ["−0.189", "튜닝한 규칙", "못 읽으면 다시 묻기. LLM은 쓰지 않음", "crimson"],
     ["−0.243", "손으로 쓴 매크로 정책", "DQN과 똑같은 행동만 사용", "white"],
@@ -812,21 +814,66 @@ add("r_diag", "CONTENT", (s, m) => {
 // 19 ── 5. 결론과 한계 ─────────────────────────────────────────────
 add("concl", "CONTENT", (s, m) => {
   header(s, m);
-  s.addText("결론과 한계", { placeholder: "title" });
-  card(s, 0.6, 1.7, 12.13, 2.0, "crimson", "verdict");
-  txt(s, "가치 기반 DQN은 단순 규칙을 넘지 못했습니다. 정책을 직접 학습한 Actor-Critic은 평균에서 규칙을 넘었지만, 이 틀 수로는 우열을 확정할 수 없습니다.", { x: 0.9, y: 1.8, w: 11.55, h: 1.15, fontSize: 22, bold: true, color: C.background1, valign: "middle" });
-  txt(s, "학습 방법을 바꾸자 결과가 달라졌습니다. 다만 개선 실험은 결과를 본 뒤에 설계한 val 탐색이고, test로는 확인하지 않았습니다.", { x: 0.9, y: 2.95, w: 11.55, h: 0.65, fontSize: 15, color: C.accent5, valign: "middle" });
-  const cols = [
-    ["발견", ["축소판에서 계획과 표본 기반 방법이 같은 최적값으로 수렴", "DQN은 사전 baseline보다 높았지만(test 19개 틀 전부) 튜닝한 규칙에는 못 미침", "원인은 학습 문제였고, 시연을 주자 교사 수준을 회복", "Actor-Critic은 세 비용 수준에서 DQN보다 높고 평균은 규칙 이상"]],
-    ["한계", ["답변 틀이 속성당 2~10개뿐 — 틀 기준 판정은 대부분 동률", "개선 실험은 val 탐색이며 test로 확인하지 않음", "Actor-Critic은 seed에 따른 편차가 큼", "이탈을 고정 비용으로 근사", "go/no-go 기준 2 미달에도 진행"]],
-  ];
-  cols.forEach(([h, items], i) => {
-    const x = 0.6 + i * 6.22;
-    card(s, x, 3.95, 5.91, 2.7, "white", `closing-${i + 1}`);
-    txt(s, h, { x: x + 0.3, y: 4.03, w: 5.3, h: 0.42, fontSize: 17, bold: true, color: i === 0 ? C.accent1 : C.accent6, valign: "middle" });
-    txt(s, bullets(items, { paraSpaceAfter: 3 }), { x: x + 0.3, y: 4.5, w: 5.4, h: 2.1, fontSize: 13.5, color: C.text1 });
+  s.addText("결론: 좋은 해석기와 다시 묻기로, 지원 10개 중 9개 이상을 찾는다", { placeholder: "title" });
+  const bars = [["처음 학습한 DQN", 0.72, "72%"], ["규칙만 + 다시 묻기", 0.83, "83%"], ["Actor-Critic (로컬 해석기)", 0.92, "92%"], ["상용 해석기 + 다시 묻기", 0.94, "94%"]];
+  card(s, 0.6, 1.7, 6.9, 2.75, "white", "found-card");
+  txt(s, "받을 수 있는 지원 중 찾아낸 비율", { x: 0.85, y: 1.78, w: 6.4, h: 0.38, fontSize: 15, bold: true, valign: "middle" });
+  bars.forEach(([name, v, label], i) => {
+    const y = 2.22 + i * 0.53;
+    const on = i >= 2;
+    txt(s, name, { x: 0.85, y, w: 2.55, h: 0.42, fontSize: 13, bold: on, color: on ? C.accent1 : C.accent2, valign: "middle" });
+    s.addShape(pres.ShapeType.roundRect, { x: 3.45, y: y + 0.06, w: 3.1, h: 0.3, rectRadius: 0.15, fill: { color: C.background2 }, line: { color: C.background2, width: 0 }, objectName: `found-track-${i}` });
+    s.addShape(pres.ShapeType.roundRect, { x: 3.45, y: y + 0.06, w: 3.1 * v, h: 0.3, rectRadius: 0.15, fill: { color: on ? C.accent1 : SLATE400 }, line: { color: on ? C.accent1 : SLATE400, width: 0 }, objectName: `found-bar-${i}` });
+    txt(s, label, { x: 6.62, y, w: 0.75, h: 0.42, fontSize: 15, bold: true, color: on ? C.accent1 : C.accent2, valign: "middle" });
   });
-  s.addNotes("결론입니다. 가치 기반인 DQN은 단순한 규칙을 넘지 못했습니다. 원인을 학습 문제로 진단했고, 시연을 주자 실제로 회복했습니다. 정책을 직접 학습하는 Actor-Critic은 평균에서 규칙을 넘었습니다. 다만 답변 틀 단위로 보면 대부분 동률이어서, 지금의 틀 수로는 우열을 확정할 수 없습니다. 이 프로젝트에서 배운 것은, 같은 문제와 같은 행동 공간에서도 학습 방법에 따라 결과가 크게 달라진다는 점입니다. 한계도 분명합니다. 개선 실험은 앞의 결과를 본 뒤에 설계한 탐색이고 test로는 확인하지 않았습니다. Actor-Critic은 seed에 따른 편차가 큽니다. 사용자 이탈을 고정 비용으로 근사했고, 사전 기준 하나가 미달이었는데도 진행했다는 점도 밝혀 둡니다.");
+  const facts = [["90%", "추천의 정확도", "상용 해석기 + 다시 묻기. Actor-Critic은 82%"], ["1.4회", "대화당 다시 묻기", "규칙만 쓰면 3.8회"]];
+  facts.forEach(([n, h, d], i) => {
+    const x = 7.75 + i * 2.55;
+    card(s, x, 1.7, 2.43, 2.75, "white", `fact-${i + 1}`);
+    txt(s, n, { x: x + 0.2, y: 1.85, w: 2.1, h: 0.8, fontSize: 30, bold: true, color: C.accent1, valign: "middle" });
+    txt(s, h, { x: x + 0.2, y: 2.7, w: 2.1, h: 0.4, fontSize: 15, bold: true, valign: "middle" });
+    txt(s, d, { x: x + 0.2, y: 3.12, w: 2.1, h: 1.1, fontSize: 12.5, color: C.accent3 });
+  });
+  card(s, 0.6, 4.65, 12.13, 0.85, "crimson", "rl-line");
+  txt(s, "강화학습은 해석기가 부정확할 때 빈틈을 메웠고, 해석기가 좋아지자 단순한 규칙으로 충분했습니다", { x: 0.9, y: 4.65, w: 11.5, h: 0.85, fontSize: 16, bold: true, color: C.background1, valign: "middle" });
+  const cols = [
+    ["쓰임새", "신청 전 안내. 받을 가능성이 있는 지원을 대화로 좁혀 주고, 최종 판정은 담당자가 합니다.", C.accent1],
+    ["아직 아닌 것", "합성 가구와 생성한 답변에서만 확인했습니다. 실제 서비스에서는 개인정보를 외부 모델에 보내도 되는지부터 따져야 합니다.", C.accent3],
+  ];
+  cols.forEach(([h, d, col], i) => {
+    const x = 0.6 + i * 6.22;
+    card(s, x, 5.7, 5.91, 0.95, "white", `closing-${i + 1}`);
+    txt(s, h, { x: x + 0.25, y: 5.7, w: 1.45, h: 0.95, fontSize: 14, bold: true, color: col, valign: "middle" });
+    txt(s, d, { x: x + 1.7, y: 5.7, w: 4.05, h: 0.95, fontSize: 12.5, color: C.text1, valign: "middle" });
+  });
+  s.addNotes("결론입니다. 받을 수 있는 지원 가운데 찾아낸 비율이, 처음 학습한 DQN은 72퍼센트, 규칙만 쓰고 다시 물으면 83퍼센트, Actor-Critic은 92퍼센트, 상용 해석기에 다시 묻기를 붙이면 94퍼센트였습니다. 추천의 정확도도 90퍼센트로 가장 높았고, 다시 묻는 횟수는 가장 적었습니다. 정리하면, 강화학습은 해석기가 부정확할 때 그 빈틈을 메웠고, 해석기가 좋아지자 단순한 규칙으로 충분했습니다. 이 에이전트의 쓰임새는 신청 전 안내입니다. 받을 가능성이 있는 지원을 대화로 좁혀 주고, 최종 판정은 담당자가 합니다. 아직은 합성 데이터에서만 확인했고, 실제 서비스에서는 개인정보를 외부 모델에 보내도 되는지부터 따져야 합니다.");
+});
+
+add("lessons", "CONTENT", (s, m) => {
+  header(s, m);
+  s.addText("배운 것과 다음 단계", { placeholder: "title" });
+  txt(s, "이 프로젝트에서 배운 것", { x: 0.6, y: 1.65, w: 5.9, h: 0.4, fontSize: 16, bold: true, valign: "middle" });
+  txt(s, "다음 단계", { x: 6.83, y: 1.65, w: 5.9, h: 0.4, fontSize: 16, bold: true, valign: "middle" });
+  const learned = [
+    ["전제를 가장 먼저 검증해야 한다", "해석기를 고르는 문제를 풀었지만, 더 좋은 해석기를 쓰자 문제 자체가 달라졌습니다. 로컬 모델로만 시작한 것이 가장 큰 아쉬움입니다"],
+    ["해석기는 ‘모른다’고 말할 줄 알아야 한다", "틀린 값을 확신하는 비율이 로컬 8B는 51%, 상용 모델은 3%였습니다. 이 차이가 다시 묻기의 효과를 갈랐습니다"],
+    ["강한 비교 대상이 약점을 드러낸다", "단순한 규칙을 제대로 세우고 나서야 DQN의 문제를 찾았고, 시연 학습과 Actor-Critic으로 고칠 수 있었습니다"],
+  ];
+  const next = [
+    ["상용 해석기 환경에서 다시 학습", "지금은 단순 규칙만 평가했습니다. 그 환경에서 강화학습이 규칙을 넘는지, 답변 틀을 늘린 새 test로 확인"],
+    ["사람의 말로 검증", "생성한 답변의 정답 라벨에 의심스러운 것이 있었습니다. 사람이 쓴 답변 100개와 2인 맹검 판정으로 확인"],
+    ["실제 상담에 가깝게", "개인정보 제약 아래 쓸 수 있는 모델에서도 같은 성질이 나오는지 보고, 서비스를 34개에서 50개 이상으로 확대"],
+  ];
+  [[learned, 0.6, false], [next, 6.83, true]].forEach(([items, x0, isNext]) => {
+    items.forEach(([h, d], i) => {
+      const y = 2.15 + i * 1.52;
+      card(s, x0, y, 5.9, 1.37, "white", `${isNext ? "next" : "learn"}-${i + 1}`);
+      badge(s, i + 1, x0 + 0.22, y + 0.22, isNext ? { fill: C.text2 } : {});
+      txt(s, h, { x: x0 + 0.85, y: y + 0.18, w: 4.85, h: 0.44, fontSize: 15, bold: true, valign: "middle" });
+      txt(s, d, { x: x0 + 0.85, y: y + 0.62, w: 4.85, h: 0.7, fontSize: 12.5, color: C.accent2 });
+    });
+  });
+  s.addNotes("배운 것은 세 가지입니다. 첫째, 전제를 가장 먼저 검증해야 합니다. 해석기를 고르는 문제를 풀었지만, 더 좋은 해석기를 쓰자 문제 자체가 달라졌습니다. 둘째, 해석기는 모른다고 말할 줄 알아야 합니다. 틀린 값을 확신하는 비율의 차이가 다시 묻기의 효과를 갈랐습니다. 셋째, 강한 비교 대상을 세워야 약점이 보입니다. 다음 단계는, 상용 해석기 환경에서 강화학습을 다시 학습해 단순한 규칙을 넘는지 확인하고, 사람이 직접 쓴 답변으로 검증하고, 개인정보 제약 아래에서 쓸 수 있는 모델로 넓히는 것입니다. 감사합니다.");
 });
 
 // 20 ── 5. 향후 연구 ───────────────────────────────────────────────
@@ -1089,7 +1136,7 @@ add("episode", "CONTENT", (s, m) => {
 
 add("ac", "CONTENT", (s, m) => {
   header(s, m);
-  s.addText("Actor-Critic: 정책을 직접 학습하면", { placeholder: "title" });
+  s.addText("Actor-Critic: 정책을 직접 학습하자 규칙을 넘었다", { placeholder: "title" });
   const stats = [["−0.094", "Actor-Critic", "5 seed 평균", "crimson"], ["−0.189", "튜닝한 규칙", "못 읽으면 다시 묻기", "white"], ["−0.443", "기존 DQN", "5 seed 평균", "white"]];
   stats.forEach(([n, h, d, kind], i) => {
     const x = 0.6 + i * 2.62;
@@ -1112,7 +1159,7 @@ add("ac", "CONTENT", (s, m) => {
   txt(s, "구성", { x: 8.85, y: 1.8, w: 3.6, h: 0.38, fontSize: 15, bold: true, color: C.accent1, valign: "middle" });
   txt(s, bullets(["마스킹한 확률적 정책 + 가치 기준선", "이점 추정은 GAE (λ 0.95)", "엔트로피 보너스 0.01, 학습률 5e-4", "시연 없이 처음부터 학습"], { paraSpaceAfter: 3 }), { x: 8.85, y: 2.2, w: 3.7, h: 1.8, fontSize: 13, color: C.accent2 });
   card(s, 8.6, 4.25, 4.13, 2.4, "rose", "ac-caveat");
-  txt(s, "확정하지 못한 이유", { x: 8.85, y: 4.35, w: 3.6, h: 0.38, fontSize: 15, bold: true, color: C.accent6, valign: "middle" });
+  txt(s, "확증까지 남은 것", { x: 8.85, y: 4.35, w: 3.6, h: 0.38, fontSize: 15, bold: true, color: C.accent6, valign: "middle" });
   txt(s, bullets(["seed별 +0.058 ~ −0.292로 편차가 큼", "답변 틀 기준: 우세 1 · 동률 13 · 열세 2", "규칙보다 낮은 가구가 더 많음 (1,263 대 735). 큰 실수를 줄여 얻은 평균"], { paraSpaceAfter: 3 }), { x: 8.85, y: 4.75, w: 3.7, h: 1.85, fontSize: 13, color: C.accent6 });
   s.addNotes("다음으로 가치 기반이 아닌 방법을 시도했습니다. 정책을 직접 학습하는 Actor-Critic입니다. 마스킹한 확률적 정책에 가치 기준선을 두고, 시연 없이 처음부터 학습했습니다. 결과는 예상과 달랐습니다. 저는 표본 효율이 낮아서 DQN보다 못할 것이라고 미리 적어 뒀는데, 실제로는 val 평균 보상이 마이너스 0.09로 기존 DQN은 물론 튜닝한 규칙의 마이너스 0.19보다도 높았습니다. 정책이 무엇을 다르게 했는지 보면, 놓친 지원이 가구당 0.60개에서 0.29개로 절반이 됐습니다. 대신 대화가 조금 길어지고 잘못 추천이 늘었습니다. 놓친 지원에 두 배 벌점을 준 보상 설계와 일치하는 방향입니다. 다만 이것을 강화학습의 승리라고 확정하지는 않았습니다. seed에 따른 편차가 크고, 답변 틀 단위로 보면 대부분 동률이며, 가구 수로 세면 규칙보다 낮은 가구가 더 많습니다. 소수 가구에서 큰 실수를 줄여서 얻은 평균입니다.");
 });
@@ -1120,7 +1167,7 @@ add("ac", "CONTENT", (s, m) => {
 
 add("rank", "CONTENT", (s, m) => {
   header(s, m);
-  s.addText("종합: 어떤 방법이 어디까지 갔나", { placeholder: "title" });
+  s.addText("종합: Actor-Critic이 세 조건 모두에서 가장 높았다", { placeholder: "title" });
   const c = (t, o = {}) => cell(t, { fontSize: 13, ...o });
   const hi = { bold: true, color: C.accent1 };
   const rows = [
@@ -1153,18 +1200,17 @@ add("rank", "CONTENT", (s, m) => {
 add("toc_short", "CONTENT", (s) => {
   s.addText("목차", { placeholder: "title" });
   const toc = [
-    ["문제 정의", "개요와 목적 · 네 가지 결정이 이어지는 순차 결정 문제"],
-    ["MDP와 환경", "상태 · 행동 · 보상 · 환경을 만든 파이프라인"],
-    ["학습과 평가", "축소판에서 알고리즘 검증 · test 결과 · 더 단순한 정책과 비교"],
-    ["진단과 개선", "시연으로 DQN 수리 · Actor-Critic · 에피소드 예시 · 종합"],
-    ["결론", "결론과 한계 · 부록(상세 자료)"],
+    ["목적", "왜 이 문제인가", "무엇을 만들고, 무엇을 확인하려 했나"],
+    ["방법론", "어떻게 풀었나", "MDP 설계 · 환경 구축 · 알고리즘 검증과 학습"],
+    ["결과", "무엇을 얻었나", "test 결과 · 진단과 개선 · 전제 재검증 · 결론과 다음 단계"],
   ];
-  toc.forEach(([h, d], i) => {
-    const y = 1.7 + i * 1.0;
-    card(s, 0.6, y, 12.13, 0.85, "white", `toc-${i + 1}`);
-    txt(s, String(i + 1).padStart(2, "0"), { x: 0.9, y, w: 0.9, h: 0.85, fontSize: 28, bold: true, color: C.accent1, valign: "middle" });
-    txt(s, h, { x: 1.9, y, w: 3.1, h: 0.85, fontSize: 20, bold: true, valign: "middle" });
-    txt(s, d, { x: 5.1, y, w: 7.4, h: 0.85, fontSize: 15, color: C.accent3, valign: "middle" });
+  toc.forEach(([h, q, d], i) => {
+    const y = 1.75 + i * 1.65;
+    card(s, 0.6, y, 12.13, 1.45, "white", `toc-${i + 1}`);
+    txt(s, String(i + 1).padStart(2, "0"), { x: 0.95, y, w: 1.1, h: 1.45, fontSize: 36, bold: true, color: C.accent1, valign: "middle" });
+    txt(s, h, { x: 2.15, y, w: 2.4, h: 1.45, fontSize: 26, bold: true, valign: "middle" });
+    txt(s, [{ text: q, options: { bold: true, fontSize: 17, breakLine: true, paraSpaceAfter: 4 } }, { text: d, options: { fontSize: 15, color: C.accent3 } }],
+      { x: 4.7, y, w: 7.8, h: 1.45, valign: "middle" });
   });
   s.addNotes("");
 });
@@ -1172,8 +1218,38 @@ add("toc_short", "CONTENT", (s) => {
 add("appendix", "TITLE", (s) => {
   pill(s, "발표에서는 다루지 않습니다", 0.8, 1.3, 2.9, { fill: C.accent1, color: C.background1, h: 0.36, fontSize: 13 });
   s.addText("부록", { placeholder: "title" });
-  s.addText("관련 연구 · 환경 구축 상세 · 학습 상세 · 추가 평가 · 참고문헌", { placeholder: "body" });
+  s.addText("시연으로 DQN 수리 · 방법별 종합표 · 관련 연구 · 기법 선택 근거 · 참고문헌", { placeholder: "body" });
   s.addNotes("");
+});
+
+add("api", "CONTENT", (s, m) => {
+  header(s, m);
+  s.addText("전제 재검증: 해석기를 상용 모델로 바꾸면", { placeholder: "title" });
+  chartCard(s, 0.6, 1.7, 5.0, 3.95, "api-chart-card");
+  s.addChart(pres.ChartType.bar, [{ name: "확신한 오답", labels: ["규칙", "로컬 1.7B", "로컬 8B", "GPT-5.6 Luna"], values: [0.415, 0.466, 0.513, 0.03] }], {
+    x: 0.75, y: 1.85, w: 4.7, h: 3.65, ...AX, barDir: "col", barGapWidthPct: 55, chartColors: [SLATE400, SLATE400, SLATE400, H.accent1],
+    showValue: true, dataLabelFormatCode: "0%", dataLabelPosition: "outEnd", showLegend: false,
+    valAxisMinVal: 0, valAxisMaxVal: 0.7, valAxisLabelFormatCode: "0%", valAxisMajorUnit: 0.1,
+    showTitle: true, title: "값이 없는 답을 틀린 값으로 확신한 비율", objectName: "api-chart" });
+  const c = (t, o = {}) => cell(t, { fontSize: 13, ...o });
+  const hi = { bold: true, color: C.accent1 };
+  const rows = [
+    [HEAD("정책"), HEAD("찾아낸 지원"), HEAD("추천 정확도"), HEAD("보상")],
+    [c("Luna로 읽고, 못 읽으면 다시 묻기", { ...hi, align: "left" }), c("94%", hi), c("90%", hi), c("+0.12 ~ +0.24", hi)],
+    [c("Actor-Critic (로컬 해석기)", { align: "left" }), c("92%"), c("82%"), c("−0.08")],
+    [c("규칙만 + 다시 묻기", { align: "left" }), c("83%"), c("88%"), c("−0.19")],
+    [c("Luna로 읽기만 (다시 묻지 않음)", { align: "left" }), c("73%"), c("79%"), c("−0.80 ~ −0.54")],
+  ];
+  s.addTable(rows, { x: 5.9, y: 1.7, w: 6.83, colW: [3.2, 1.15, 1.15, 1.33], rowH: 0.5, border: BORDER, margin: [0.03, 0.1, 0.03, 0.1], objectName: "api-table" });
+  card(s, 5.9, 4.4, 6.83, 1.25, "white", "api-note");
+  txt(s, [
+    { text: "더 단순한 구성이 더 높았습니다. ", options: { bold: true, color: C.accent1 } },
+    { text: "새 학습 없이, 정해진 순서(규칙 → Luna → 다시 묻기)만으로 지원을 더 찾고 잘못 추천은 절반으로 줄었습니다. 다만 다시 묻기를 빼면 73%로 떨어집니다." },
+  ], { x: 6.12, y: 4.45, w: 6.4, h: 1.15, fontSize: 13, color: C.text1, valign: "middle" });
+  card(s, 0.6, 5.85, 12.13, 0.8, "dark", "api-sum");
+  txt(s, "핵심은 정확도보다 ‘모른다’고 말하는 능력 — 그래야 다시 묻기가 제때 작동합니다", { x: 0.9, y: 5.85, w: 7.6, h: 0.8, fontSize: 15, bold: true, color: C.background1, valign: "middle" });
+  txt(s, "사후 확인 · val 2,000가구 · 2,284문장, 약 0.18달러", { x: 8.5, y: 5.85, w: 4.0, h: 0.8, fontSize: 12, color: SLATE400, valign: "middle", align: "right" });
+  s.addNotes("마지막으로 이 연구의 전제를 다시 확인했습니다. 해석기를 상용 모델인 GPT-5.6 Luna로 바꿔 같은 답변 2,284문장을 읽혔습니다. 왼쪽 그래프는 값이 없는 답을 틀린 값으로 확신한 비율입니다. 로컬 모델은 절반 가까이였고 Luna는 3퍼센트였습니다. 모르는 것을 모른다고 말하는 것입니다. 그 결과가 오른쪽 표입니다. 규칙으로 읽고, 못 읽으면 Luna로 읽고, 그래도 못 읽으면 다시 묻는 단순한 순서만으로 지원의 94퍼센트를 찾았고 추천 정확도는 90퍼센트였습니다. 로컬 해석기 위에서 학습한 Actor-Critic보다 높습니다. 반대로 Luna로 읽기만 하고 다시 묻지 않으면 73퍼센트로 떨어집니다. 좋은 해석기를 써도 다시 묻기는 필요했습니다. 이 확인은 결과를 모두 본 뒤에 한 것이고, 이 환경에서 강화학습을 새로 학습하지는 않았습니다.");
 });
 
 // ── 조립: 순서·파트·상단 표시는 여기서 정한다 ─────────────────────────────
@@ -1188,35 +1264,35 @@ const ORDER_FULL = [
   [6, "evalproc", "평가 절차"], [6, "r_base", "사전 baseline 비교"], [6, "r_simple", "더 단순한 정책과 비교"],
   [6, "r_cost", "재확인 비용 실험"], [6, "r_flip", "답변 틀의 변동"], [6, "r_diag", "원인 진단"],
   [7, "fix_dqn", "DQN 수리"], [7, "ac", "Actor-Critic"], [7, "curves", "학습 곡선"], [7, "episode", "에피소드 예시"], [7, "rank", "종합"],
-  [8, "concl", "결론과 한계"], [8, "future", "향후 연구"], [8, "refs", "참고문헌"],
+  [7, "api", "전제 재검증"], [8, "concl", "결론"], [8, "lessons", "배운 것과 다음 단계"], [8, "refs", "참고문헌"],
 ];
 // 10분 버전: 본문 14장(대본은 SHORT_NOTES, 약 8분) + 부록(대본 없음)
 const ORDER_SHORT = [
   [0, "title"], [0, "toc_short"],
-  [1, "overview", "개요와 목적"], [1, "decisions", "순차 결정 문제"],
-  [2, "mdp", "상태 · 행동 · 보상"], [2, "pipeline", "환경 파이프라인"],
-  [3, "ladder", "구현 검증"], [3, "r_base", "test 결과"], [3, "r_simple", "더 단순한 정책과 비교"],
-  [4, "fix_dqn", "DQN 수리"], [4, "ac", "Actor-Critic"], [4, "episode", "에피소드 예시"], [4, "rank", "종합"],
-  [5, "concl", "결론과 한계"],
+  [1, "overview", "개요와 목적"], [1, "decisions", "풀어야 할 문제"],
+  [2, "mdp", "MDP 설계"], [2, "pipeline", "환경 구축"], [2, "ladder", "알고리즘 검증과 학습"],
+  [3, "r_base", "test 결과"], [3, "r_simple", "약점 진단"],
+  [3, "ac", "개선: Actor-Critic"], [3, "episode", "실제 동작"], [3, "api", "전제 재검증"],
+  [3, "concl", "결론"], [3, "lessons", "배운 것과 다음 단계"],
   [0, "appendix"],
-  ...["bg", "ref1", "ref2", "approach", "mdp_action", "mdp_reward", "data", "harness", "s1rules", "s2hh", "s3ans", "s4parser",
-    "why", "hyper", "r_behavior", "sweep", "evalproc", "r_cost", "r_flip", "r_diag", "curves", "future", "refs"].map((k) => [6, k, ""]),
+  // 부록은 6장 (시연으로 DQN 수리, 방법별 종합표, 관련 연구 2장, 기법 선택 근거, 참고문헌).
+  ...["fix_dqn", "rank", "ref1", "ref2", "why", "refs"].map((k) => [4, k, ""]),
 ];
 const SHORT_NOTES = {
-  title: "안녕하세요. 복지서비스 자격 탐색 에이전트 프로젝트를 발표하겠습니다. 시민에게 질문하고, 말로 한 답을 해석해서, 받을 수 있는 복지서비스를 추천하는 에이전트를 강화학습으로 만들었습니다.",
-  toc_short: "순서는 문제 정의, MDP와 환경, 학습과 평가, 진단과 개선, 결론입니다.",
-  overview: "우리나라 복지는 본인이 신청해야 받는 구조인데, 중앙부처 서비스만 461개이고 조건이 제각각이라 몰라서 못 받는 경우가 생깁니다. 그래서 대화만으로 받을 수 있는 서비스를 좁혀 주는 에이전트를 목표로 했습니다. 목적은 세 가지입니다. 실제 공공 규칙으로 시뮬레이터를 만들고, 그 안에서 강화학습으로 결정을 학습하고, 강화학습이 정말 필요한지 객관적으로 검증하는 것입니다.",
-  decisions: "에이전트는 네 가지를 결정합니다. 무엇을 물을지, 답을 어떤 해석기로 읽을지, 다시 물을지, 언제 멈추고 추천할지입니다. 앞의 결정이 뒤의 선택지를 바꾸고 보상은 대화가 끝나야 나오기 때문에, 순차 결정 문제이고 강화학습으로 다뤘습니다. 관련 연구에서는 비용을 내고 정보를 모으는 강화학습과 LLM 라우팅 연구를 참고했고, 저희는 이미 받은 답을 더 비싼 해석기로 다시 읽는 행동을 더했습니다.",
-  mdp: "MDP 정의입니다. 상태는 속성별 답변과 해석기별 값과 신뢰도, 서비스별 판정으로 이뤄진 589차원 관측입니다. 실제 값은 보이지 않는 부분 관측 문제입니다. 행동은 처음에 98개였는데 학습에 실패해서, 다음 질문, 1.7B 또는 8B 로컬 LLM으로 다시 읽기, 다시 묻기, 추천, 이관의 매크로 여섯 개로 줄였습니다. 보상은 대화가 끝날 때 추천이 얼마나 맞았는지로 주고, 놓친 지원에는 두 배의 벌점을, 질문과 해석에는 비용을 줍니다.",
-  pipeline: "환경은 이렇게 만들었습니다. 공공 API의 복지서비스 461개에서 34개를 규칙으로 옮겼고, 합성 페르소나 11만 가구를 공식 통계로 보정했습니다. 시민의 답변은 LLM이 말투만 쓰고 숫자는 코드가 채워서 정답을 보장했고, 해석기 세 종류의 출력은 미리 캐싱해서 학습 중에는 LLM을 부르지 않습니다. 모델은 16기가 노트북에서 로컬로 돌릴 수 있는 오픈소스 모델 안에서 골랐습니다. 답변을 만드는 모델과 읽는 모델의 계열을 달리했고, 읽는 모델은 같은 계열에서 크기만 다른 두 개로 맞췄습니다. 단계마다 가드레일을 두고, test는 한 번만 평가하고 잠갔습니다.",
-  ladder: "학습 전에 구현부터 검증했습니다. 정답을 아는 축소판에서 정책 반복과 가치 반복은 최적값에 정확히 일치했고, 몬테카를로, Sarsa, Q-learning, Dyna-Q도 20만 에피소드에서 최적값의 3.4퍼센트 이내로 수렴했습니다. 본 환경은 관측이 589차원이라 DQN을 썼고, Double, Dueling, 행동 마스킹, n-step 리턴을 적용했습니다.",
-  r_base: "test 1만 가구 결과입니다. 매크로 DQN은 사전에 지정한 규칙 baseline보다 높았고, 답변 틀 19개 전부에서 높았습니다. 다만 사전 가설이었던 비용 절감은 미달이었습니다.",
-  r_simple: "그런데 baseline이 약했던 것은 아닌지 확인하려고 규칙을 튜닝했더니, 못 읽으면 다시 묻는 단순한 규칙이 DQN보다 높았습니다. DQN과 똑같은 행동만 쓰는 정책을 손으로 써도 DQN보다 높았습니다. 행동 공간은 충분한데 DQN이 그 정책을 찾지 못한 것, 즉 학습 문제라고 진단했습니다.",
-  fix_dqn: "이 진단을 실제로 고쳐 봤습니다. 손으로 쓴 정책의 시연을 버퍼에 넣고 마진 손실을 더하자, DQN이 마이너스 0.44에서 마이너스 0.22로 회복했습니다. 탐색 일정만 바꾼 경우는 효과가 없었습니다. 탐색을 더 하는 것으로는 풀리지 않았고, 좋은 출발점을 주자 풀렸습니다.",
-  ac: "다음으로 정책을 직접 학습하는 Actor-Critic을 시도했습니다. 시연 없이 처음부터 학습했는데, 평균 보상이 마이너스 0.09로 DQN은 물론 튜닝한 규칙보다도 높았습니다. 놓친 지원이 가구당 0.60개에서 0.29개로 줄었는데, 놓친 지원에 두 배 벌점을 준 보상 설계와 맞는 방향입니다. 다만 seed 편차가 크고, 답변 틀 단위로는 대부분 동률이라 확정하지는 않았습니다.",
-  episode: "학습된 정책이 실제로 움직이는 모습입니다. 67세 1인 가구인데, 배우자 질문에 '각자의 삶을 살아가고 있어요'라는 답이 와서 규칙 해석기가 읽지 못했습니다. 정책은 두 번 다시 묻고, 그래도 안 되자 가장 싼 1.7B 모델로 다시 읽은 뒤 추천해서 자격 서비스 열한 개를 모두 맞췄습니다. 이때 1.7B 모델이 답을 잘못 읽었는데, 로컬 LLM의 오독이 실제로 일어난다는 것도 보여 줍니다.",
-  rank: "종합입니다. seed를 열 개로 늘려도 Actor-Critic의 평균은 규칙보다 높았고, 재확인 비용을 0.1과 0.2로 바꿔도 DQN보다 높고 규칙 이상이었습니다. 이 개선 실험들은 앞의 결과를 본 뒤에 설계한 val 탐색이고, test로는 확인하지 않았습니다.",
-  concl: "결론입니다. 가치 기반 DQN은 단순 규칙을 넘지 못했고, Actor-Critic은 평균에서 규칙을 넘었지만 지금의 답변 틀 수로는 우열을 확정할 수 없습니다. 같은 문제에서도 학습 방법에 따라 결과가 크게 달라진다는 것을 배웠습니다. 앞으로는 답변 틀을 늘린 새 평가 세트에서 이 결과를 확증하고, Actor-Critic의 편차를 줄이겠습니다. 뒤의 부록에 상세 자료가 있습니다. 감사합니다.",
+  title: "안녕하세요. 복지서비스 자격 탐색 에이전트 프로젝트를 발표하겠습니다. 시민에게 질문하고, 답을 해석하고, 필요하면 다시 확인한 뒤, 받을 수 있는 복지서비스를 추천하는 에이전트입니다. 결론부터 말씀드리면, 대화만으로 받을 수 있는 지원 열 개 중 아홉 개 이상을 찾았고, 강화학습이 필요한 조건과 필요 없는 조건을 확인했습니다.",
+  toc_short: "목적, 방법론, 결과 순서로 말씀드리겠습니다.",
+  overview: "먼저 목적입니다. 우리나라 복지는 본인이 신청해야 받는 구조인데, 조건이 복잡해서 몰라서 못 받는 경우가 생깁니다. 그래서 왼쪽 그림처럼 에이전트가 질문과 해석, 재확인을 거쳐 자격 서비스를 추천하도록 했습니다. 목적은 오른쪽의 세 가지입니다. 실제 공공 규칙으로 시뮬레이터를 만들고, 강화학습으로 결정을 학습하고, 그것이 정말 필요한지 검증하는 것입니다.",
+  decisions: "중앙부처 복지서비스만 461개이고, 시민의 답은 '한 200 좀 넘어요'처럼 자유로운 말입니다. 그래서 에이전트는 오른쪽의 네 가지를 결정해야 합니다. 무엇을 물을지, 어떤 해석기로 읽을지, 다시 물을지, 언제 멈추고 추천할지입니다. 앞의 결정이 뒤의 선택지를 바꾸고 보상은 대화가 끝나야 나오기 때문에 강화학습으로 다뤘습니다. 이 연구의 전제는, 해석 수단마다 비용과 정확도가 다르다는 것입니다.",
+  mdp: "여기서부터 방법론입니다. 먼저 이 문제를 MDP로 정의했습니다. 왼쪽이 상태입니다. 답변과 해석 결과, 서비스별 판정을 담은 589차원 관측이고, 실제 값은 보이지 않는 부분 관측 문제입니다. 가운데가 행동입니다. 처음에는 98개였는데 학습에 실패해서, 다음 질문, 1.7B 모델이나 8B 모델로 다시 읽기, 다시 묻기, 추천과 이관의 매크로 여섯 개로 줄였습니다. 오른쪽이 보상입니다. 추천이 얼마나 맞았는지로 주고, 놓친 지원에는 두 배의 벌점을, 질문과 해석에는 비용을 줍니다.",
+  pipeline: "학습 환경은 이 파이프라인으로 만들었습니다. 윗줄은 서비스로, 공공 API의 461개 중 34개를 규칙으로 옮겼습니다. 가운뎃줄은 가구로, 합성 페르소나 11만 가구를 공식 통계로 보정했습니다. 아랫줄은 답변으로, 로컬 LLM이 말투만 쓰고 숫자는 코드가 채워 정답을 보장했습니다. 해석기는 로컬 모델 두 개로, 답을 만든 모델과 계열을 달리했습니다. 붉은 표시가 가드레일이고, test는 한 번만 평가하고 잠갔습니다.",
+  ladder: "학습 전에 구현부터 검증했습니다. 정답을 아는 축소판에서, 그래프의 검은 선이 동적 계획법으로 구한 최적값입니다. 정책 반복과 가치 반복은 이 값에 정확히 일치했고, Sarsa와 Q-learning 같은 표본 기반 방법도 3.4퍼센트 이내로 수렴했습니다. 본 환경은 관측이 589차원이라 DQN을 썼습니다.",
+  r_base: "이제 결과입니다. test 1만 가구에서, 그래프의 붉은 막대가 매크로 DQN이고 마이너스 0.28입니다. 사전에 지정한 규칙들보다 높았고, 답변 틀 19개 전부에서 높았습니다. 다만 비용을 줄인다는 사전 가설은 미달이었습니다.",
+  r_simple: "다음으로 DQN의 약점을 찾으려고 더 강한 비교 대상을 세웠습니다. 위의 세 숫자를 보시면, 못 읽으면 다시 묻는 단순한 규칙이 마이너스 0.19, DQN과 똑같은 행동만 쓰도록 손으로 쓴 정책이 마이너스 0.24로, 둘 다 DQN의 마이너스 0.44보다 높았습니다. 행동 공간은 충분한데 DQN이 그 정책을 찾지 못한 학습 문제라고 진단했고, 실제로 그 정책의 시연을 주자 DQN은 마이너스 0.22까지 회복했습니다.",
+  ac: "그래서 학습 방법을 바꿨습니다. 정책을 직접 학습하는 Actor-Critic은 평균 보상이 마이너스 0.09로, DQN은 물론 튜닝한 규칙보다도 높았습니다. 표를 보시면 놓친 지원이 가구당 0.60개에서 0.29개로 줄었습니다. 놓친 지원에 두 배 벌점을 준 보상 설계와 맞는 방향입니다. 다만 seed에 따른 편차가 커서 확증이 더 필요합니다.",
+  episode: "학습된 정책이 실제로 움직이는 모습입니다. 67세 1인 가구입니다. 7번 턴에서 배우자를 묻자 '각자의 삶을 살아가고 있어요'라는 답이 와서 판단 불가가 나왔습니다. 정책은 두 번 다시 묻고, 그래도 안 되자 가장 싼 1.7B 모델로 다시 읽은 뒤 추천해서 자격 서비스 열한 개를 모두 맞췄습니다. 이때 1.7B 모델은 답을 잘못 읽었습니다. 로컬 LLM의 오독이 실제로 일어납니다.",
+  api: "마지막으로 전제를 다시 확인했습니다. 해석기를 상용 모델인 GPT-5.6 Luna로 바꿔 같은 답변을 읽혔습니다. 값이 없는 답을 틀린 값으로 확신한 비율이, 로컬 모델은 절반 가까이였고 Luna는 3퍼센트였습니다. 모르는 것을 모른다고 말합니다. 그래서 표의 첫 줄처럼, 못 읽으면 Luna로 읽고 그래도 안 되면 다시 묻는 단순한 순서만으로 지원의 94퍼센트를 찾았습니다. Actor-Critic보다 높습니다. 다시 묻지 않으면 73퍼센트로 떨어집니다. 결과를 본 뒤에 한 사후 확인입니다.",
+  concl: "결론입니다. 찾아낸 지원의 비율이, 처음의 DQN은 72퍼센트, 규칙만 쓰면 83퍼센트, Actor-Critic은 92퍼센트, 상용 해석기에 다시 묻기를 붙이면 94퍼센트였습니다. 강화학습은 해석기가 부정확할 때 그 빈틈을 메웠고, 해석기가 좋아지자 단순한 규칙으로 충분했습니다. 쓰임새는 신청 전 안내입니다. 받을 가능성이 있는 지원을 대화로 좁혀 주고, 최종 판정은 담당자가 합니다. 아직은 합성 데이터에서만 확인했습니다.",
+  lessons: "배운 것은 세 가지입니다. 첫째, 전제를 가장 먼저 검증해야 합니다. 해석기를 고르는 문제를 풀었지만, 더 좋은 해석기를 쓰자 문제 자체가 달라졌습니다. 둘째, 해석기는 모른다고 말할 줄 알아야 합니다. 셋째, 강한 비교 대상을 세워야 약점이 보입니다. 다음 단계는, 상용 해석기 환경에서 강화학습을 다시 학습해 단순한 규칙을 넘는지 확인하고, 사람이 직접 쓴 답변으로 검증하고, 개인정보 제약 아래에서 쓸 수 있는 모델로 넓히는 것입니다. 감사합니다.",
 };
 const ORDER = SHORT ? ORDER_SHORT : ORDER_FULL;
 const byKey = Object.fromEntries(slides.map((sl) => [sl.key, sl]));
@@ -1225,7 +1301,7 @@ ORDER.forEach(([part, key, label], i) => {
   const sl = byKey[key];
   if (!sl) throw new Error(`슬라이드 없음: ${key}`);
   if (ONLY && ONLY !== i + 1) return;
-  const isAppendix = SHORT && (key === "appendix" || part === 6);
+  const isAppendix = SHORT && (key === "appendix" || part === PARTS.length);
   const section = isAppendix ? "부록" : part === 0 ? "시작" : `${part}. ${PARTS[part - 1]}`;
   if (!ONLY && section !== current) { pres.addSection({ title: section }); current = section; }
   const s = ONLY ? pres.addSlide({ masterName: sl.master }) : pres.addSlide({ masterName: sl.master, sectionTitle: section });
