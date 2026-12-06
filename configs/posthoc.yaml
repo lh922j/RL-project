@@ -210,3 +210,32 @@ rl_extension:
       holds: "0.04의 10 seed 평균이 규칙 이상(구간 하한 > 0)이고, 0.1·0.2 중 한 곳 이상에서도 구간 하한 > 0 → 'Actor-Critic이 여러 조건에서 평균적으로 규칙보다 높았다 (틀 기준은 별도 보고)'"
       fragile: "0.04의 10 seed에서 구간이 0을 포함하거나, 다른 수준에서 모두 규칙 이하 → '0.04의 5 seed 결과는 안정적이지 않다'"
     prediction: "0.04는 10 seed에서도 평균이 규칙 이상일 것이나 차이는 줄어들 것이다. 0.1에서는 규칙과 비슷, 0.2에서는 규칙(val −1.066)이 약해 A1이 높을 것이다"
+
+# ── 상용 API 해석기로 전제 재검증 (2026-12-06, 실행 전 커밋) ──
+# 배경: 이 연구의 전제는 "해석 수단마다 비용과 정확도가 다르다"였다. 로컬 모델(1.7B·8B)로만 확인했고
+#       8B − 규칙 차이가 사전 기준(0.15)에 못 미쳤다(0.107). 쓸 만한 상용 모델이면 해석 문제가 사라지는지 확인한다.
+# 경과: 10/31에 답변 생성·규칙 변환은 상용 API(GPT-5.6 Luna)를 추천했으나, 모델 확정과 키 없이 진행하면서
+#       11/18에 로컬 모델로 대체했다. 이 대체는 설계상의 이유가 아니라 진행상의 사정이었다.
+api_parser_check:
+  status: "사후 확인 (결과를 모두 본 뒤 추가). 새 학습 없음. test 문장은 쓰지 않는다 (test 잠금 유지)"
+  model: "gpt-5.6-luna (OpenAI). 사용자 결정으로 Luna부터 실행. Terra는 필요하면 같은 절차로 추가"
+  input: "train·val 답변 문장 (생성한 합성 문장). 로컬 해석기와 같은 지시문(SYSTEM, user_prompt)과 같은 검증(validate)"
+  confidence: "토큰 확률을 받을 수 있으면 로컬과 같이 exp(최소 logprob). 받을 수 없으면 유효 출력에 1.0을 주고 그 사실을 보고한다"
+  cache: "data/parses/parses_api.jsonl (기존 캐시는 건드리지 않는다)"
+  metrics: "parsers.evaluate와 같은 지표 — 값이 정해지는 답변(clean·hard)의 정확도, 값이 정해지지 않는 답변(vague·off)의 판단 불가 비율과 확신한 오답 비율"
+  policy_eval:
+    set: "val 보고용 2,000가구, 재확인 비용 0.04"
+    how: "환경의 8B 해석기 자리에 Luna 출력을 넣는다 (행동 공간 변경 없음)"
+    luna_cost: [0.01, 0.05]   # 가격 근거가 없어 두 값으로 본다: 1.7B와 같은 값, 8B와 같은 값
+    policies:
+      - "luna_always: 질문마다 Luna로 읽는다 (greedy_medium과 같은 정책)"
+      - "luna_then_reask: 규칙으로 못 읽으면 Luna, 그래도 못 읽으면 다시 묻기 (cascade tau 0.3, [medium, confirm], 상한 2)"
+      - "rule_reask: 못 읽으면 다시 묻기 (기존 튜닝 규칙, LLM 없음)"
+    reference: "Actor-Critic(A1, 10 seed)과 로컬 8B를 쓴 같은 정책 — 기존 환경에서의 값"
+  readings:
+    parser_solved: "Luna의 hard 정확도 ≥ 0.90 → '쓸 만한 상용 모델이면 읽기 어려운 답의 해석 문제는 대부분 사라진다'"
+    reask_still_needed: "luna_then_reask가 luna_always보다 높다(가구 bootstrap 구간 하한 > 0) → '상용 모델을 써도 다시 묻기는 필요하다'"
+    api_better: "luna_then_reask가 rule_reask보다 높다(구간 하한 > 0, 두 비용 모두) → '상용 해석기를 쓰는 편이 로컬 없이 다시 묻기만 하는 것보다 낫다'"
+  prediction: >-
+    Luna의 hard 정확도는 0.90 이상일 것이다. vague·off에서 확신한 오답은 로컬(44~51%)보다 낮겠지만 0은 아닐 것이다.
+    luna_then_reask는 luna_always보다 높고(애매한 답은 다시 물어야 하므로), rule_reask보다도 높을 것이다.
